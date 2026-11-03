@@ -1,8 +1,8 @@
-import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/data_share.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 /// Offline-first store for a farmer's sharing choices. SQLite is the source of
 /// truth; each change is queued so it reaches the cloud when online.
@@ -86,14 +86,9 @@ class DataShareRepository {
     );
     // One queue row per share: a later revoke replaces the earlier grant, so
     // the cloud ends up with the latest state.
-    await txn.insert('sync_queue', {
-      'id': 'share_${s.id}',
-      'type': 'data_share',
-      'payload': jsonEncode({
+    await SyncOutbox.add(txn, id: 'share_${s.id}', type: 'data_share', payload: {
         ...s.toMap(),
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
-      }),
-      'retryCount': 0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      });
   }
 }

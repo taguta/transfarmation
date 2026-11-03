@@ -5,17 +5,8 @@ class SavingsRemoteDataSource {
   final FirebaseFirestore firestore;
   SavingsRemoteDataSource(this.firestore);
 
-  Future<void> sendTransaction(SavingsTransaction txn) async {
-    await firestore.collection('savings_transactions').doc(txn.id).set({
-      'groupId': txn.groupId,
-      'memberId': txn.memberId,
-      'memberName': txn.memberName,
-      'type': txn.type,
-      'amount': txn.amount,
-      'date': txn.date.toIso8601String(),
-      'isConfirmed': txn.isConfirmed,
-    });
-  }
+  // Contributions are not written from here: the phone sends a command and
+  // the processCommand Cloud Function records it (see core/sync/command_types.dart).
 
   Future<List<SavingsGroup>> fetchGroups() async {
     final snap = await firestore.collection('savings_groups').get();

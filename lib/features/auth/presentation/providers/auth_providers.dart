@@ -22,7 +22,7 @@ final authStateProvider = StreamProvider<User?>((ref) {
 /// The signed-in user's uid, used as farmerId throughout the app.
 /// Returns null when no user is signed in.
 final currentFarmerIdProvider = Provider<String?>((ref) {
-  return ref.watch(authStateProvider).valueOrNull?.uid;
+  return ref.watch(authStateProvider).value?.uid;
 });
 
 /// Id used for data created while signed out (demo/guest mode).

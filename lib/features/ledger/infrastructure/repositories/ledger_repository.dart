@@ -1,18 +1,22 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/ledger_entry.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 /// Offline-first ledger: SQLite is the source of truth, writes are queued for sync.
+///
+/// Once a line has reached the cloud it is never deleted there. Removing it
+/// marks it void (`voidedAt`), so the record a lender relies on keeps its
+/// history. A line that never left the phone is simply deleted.
 class LedgerRepository {
   final Database db;
   LedgerRepository(this.db);
 
-  /// Entries for [farmerId]. Without an id every row is returned, so callers
-  /// that show data to a person must always pass one.
+  /// Live (not voided) entries for [farmerId]. Without an id every row is
+  /// returned, so callers that show data to a person must always pass one.
   Future<List<LedgerEntry>> getEntries({String? farmerId}) async {
     final rows = await db.query(
       'ledger_entries',
-      where: farmerId == null ? null : 'farmerId = ?',
+      where: farmerId == null ? 'voidedAt IS NULL' : 'farmerId = ? AND voidedAt IS NULL',
       whereArgs: farmerId == null ? null : [farmerId],
       orderBy: 'date DESC',
     );
@@ -23,25 +27,22 @@ class LedgerRepository {
 
   /// Saves several entries in one transaction (e.g. the lines of a sale).
   Future<void> addEntries(List<LedgerEntry> entries) async {
-    final now = DateTime.now().toIso8601String();
+    final now = DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
       for (final e in entries) {
-        await txn.insert('ledger_entries', {...e.toMap(), 'isSynced': 0},
+        await txn.insert('ledger_entries', {...e.toMap(), 'isSynced': 0, 'voidedAt': null},
             conflictAlgorithm: ConflictAlgorithm.replace);
-        await txn.insert('sync_queue', {
-          'id': 'ledger_${e.id}',
-          'type': 'ledger_entry',
-          'payload': jsonEncode({...e.toMap(), 'updatedAt': now}),
-          'retryCount': 0,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-        // A re-saved entry cancels any pending delete for it.
-        await txn.delete('sync_queue', where: 'id = ?', whereArgs: ['ledger_del_${e.id}']);
+        await SyncOutbox.add(txn, id: 'ledger_${e.id}', type: 'ledger_entry', payload: {...e.toMap(), 'updatedAt': now});
+        // A re-saved entry cancels any pending void for it.
+        await txn.delete('sync_queue',
+            where: 'id IN (?, ?)', whereArgs: ['ledger_void_${e.id}', 'ledger_del_${e.id}']);
       }
     });
   }
 
-  /// Deletes an entry, and the rest of its group (e.g. all lines of one sale).
-  /// The cloud copy is removed too: a queued delete is sent on the next sync.
+  /// Removes an entry, and the rest of its group (e.g. all lines of one sale).
+  /// Lines already in the cloud are voided there on the next sync; lines that
+  /// never left the phone are deleted.
   Future<void> deleteEntry(String id) async {
     final row = await db.query('ledger_entries', where: 'id = ?', whereArgs: [id], limit: 1);
     if (row.isEmpty) return;
@@ -49,18 +50,25 @@ class LedgerRepository {
     final victims = groupId == null
         ? row
         : await db.query('ledger_entries', where: 'groupId = ?', whereArgs: [groupId]);
+    final voidedAt = DateTime.now().toUtc().toIso8601String();
 
     await db.transaction((txn) async {
       for (final v in victims) {
         final vid = v['id'] as String;
-        await txn.delete('ledger_entries', where: 'id = ?', whereArgs: [vid]);
-        await txn.delete('sync_queue', where: 'id = ?', whereArgs: ['ledger_$vid']);
-        await txn.insert('sync_queue', {
-          'id': 'ledger_del_$vid',
-          'type': 'ledger_delete',
-          'payload': jsonEncode({'id': vid}),
-          'retryCount': 0,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        final queued = await txn.query('sync_queue',
+            where: 'id = ?', whereArgs: ['ledger_$vid'], limit: 1);
+        final inCloud = (v['isSynced'] as int? ?? 0) == 1;
+
+        if (!inCloud && queued.isNotEmpty) {
+          // Never reached the cloud: drop the queued create and the row.
+          await txn.delete('sync_queue', where: 'id = ?', whereArgs: ['ledger_$vid']);
+          await txn.delete('ledger_entries', where: 'id = ?', whereArgs: [vid]);
+          continue;
+        }
+
+        await txn.update('ledger_entries', {'voidedAt': voidedAt, 'isSynced': 0},
+            where: 'id = ?', whereArgs: [vid]);
+        await SyncOutbox.add(txn, id: 'ledger_void_$vid', type: 'ledger_void', payload: {'id': vid, 'voidedAt': voidedAt});
       }
     });
   }

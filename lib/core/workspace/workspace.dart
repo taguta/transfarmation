@@ -41,7 +41,7 @@ const workspaces = <String, Workspace>{
       WorkspaceAction('Apply\nLoan', Icons.add_card_rounded, '/financing/apply'),
       WorkspaceAction('Sell\nProduce', Icons.sell_rounded, '/marketplace/sell'),
       WorkspaceAction('My\nFarm', Icons.landscape_rounded, '/farm-records'),
-      WorkspaceAction('AI\nDiagnosis', Icons.document_scanner_rounded, '/diagnosis'),
+      WorkspaceAction('Crop\nCheck', Icons.document_scanner_rounded, '/diagnosis'),
       WorkspaceAction('Ask\nExpert', Icons.support_agent_rounded, '/expert'),
       WorkspaceAction('Weather\nAlerts', Icons.cloud_rounded, '/weather'),
       WorkspaceAction('Market\nPrices', Icons.trending_up_rounded, '/market-prices'),
@@ -90,7 +90,7 @@ const workspaces = <String, Workspace>{
     icon: Icons.science_rounded,
     actions: [
       WorkspaceAction('Farmer\nChats', Icons.support_agent_rounded, '/expert'),
-      WorkspaceAction('AI\nDiagnosis', Icons.document_scanner_rounded, '/diagnosis'),
+      WorkspaceAction('Crop\nCheck', Icons.document_scanner_rounded, '/diagnosis'),
       WorkspaceAction('Knowledge\nBase', Icons.menu_book_outlined, '/knowledge'),
       WorkspaceAction('Community', Icons.forum_rounded, '/community'),
       WorkspaceAction('Weather\nAlerts', Icons.cloud_rounded, '/weather'),
@@ -109,14 +109,19 @@ class WorkspaceState {
 
 /// One identity, many roles: the user holds a set of roles and switches the
 /// active workspace without signing out. Persisted on the device.
-class WorkspaceNotifier extends StateNotifier<WorkspaceState> {
-  WorkspaceNotifier() : super(const WorkspaceState(['Farmer'], 'Farmer')) {
+class WorkspaceNotifier extends Notifier<WorkspaceState> {
+  @override
+  WorkspaceState build() {
     _load();
+    return const WorkspaceState(['Farmer'], 'Farmer');
   }
 
   Future<void> _load() async {
     final roles = await AppPrefs.roles;
     final active = await AppPrefs.role;
+    // The app's providers are rebuilt when a person signs out; do not write
+    // into a notifier that has already been thrown away.
+    if (!ref.mounted) return;
     final valid = roles.where(workspaces.containsKey).toList();
     if (valid.isEmpty) valid.add('Farmer');
     state = WorkspaceState(valid, valid.contains(active) ? active : valid.first);
@@ -138,6 +143,4 @@ class WorkspaceNotifier extends StateNotifier<WorkspaceState> {
 }
 
 final workspaceProvider =
-    StateNotifierProvider<WorkspaceNotifier, WorkspaceState>(
-      (ref) => WorkspaceNotifier(),
-    );
+    NotifierProvider<WorkspaceNotifier, WorkspaceState>(WorkspaceNotifier.new);

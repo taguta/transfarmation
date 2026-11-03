@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 
 class SqliteService {
   /// Current schema version. Bump this together with a new `_migrateToVn`.
-  static const schemaVersion = 16;
+  static const schemaVersion = 18;
 
   static Future<Database> init() async =>
       openAt(join(await getDatabasesPath(), 'agrolink.db'));
@@ -30,6 +30,8 @@ class SqliteService {
         await _migrateToV14(db);
         await _migrateToV15(db);
         await _migrateToV16(db);
+        await _migrateToV17(db);
+        await _migrateToV18(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -76,6 +78,12 @@ class SqliteService {
         }
         if (oldVersion < 16) {
           await _migrateToV16(db);
+        }
+        if (oldVersion < 17) {
+          await _migrateToV17(db);
+        }
+        if (oldVersion < 18) {
+          await _migrateToV18(db);
         }
       },
     );
@@ -536,6 +544,40 @@ class SqliteService {
         await db.execute('ALTER TABLE weather_alerts ADD COLUMN $c');
       }
     }
+  }
+
+  /// The server-built home summary (cash in, cash out, what is owed), kept so
+  /// the home screen has figures offline. Money is whole cents.
+  static Future<void> _migrateToV18(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS home_model(
+        farmerId TEXT PRIMARY KEY,
+        cashInCents INTEGER NOT NULL DEFAULT 0,
+        cashOutCents INTEGER NOT NULL DEFAULT 0,
+        debtCents INTEGER NOT NULL DEFAULT 0,
+        activeLoans INTEGER NOT NULL DEFAULT 0,
+        entries INTEGER NOT NULL DEFAULT 0,
+        version INTEGER NOT NULL DEFAULT 0,
+        updatedAt TEXT
+      )
+    ''');
+  }
+
+  /// Ledger lines are voided instead of deleted once they reach the cloud, and
+  /// the sync queue keeps the last error so the sync screen can show it.
+  static Future<void> _migrateToV17(Database db) async {
+    Future<void> addColumn(String table, String column) async {
+      final cols = (await db.rawQuery('PRAGMA table_info($table)'))
+          .map((r) => r['name'] as String)
+          .toSet();
+      if (cols.isEmpty) return;
+      if (!cols.contains(column.split(' ').first)) {
+        await db.execute('ALTER TABLE $table ADD COLUMN $column');
+      }
+    }
+
+    await addColumn('ledger_entries', 'voidedAt TEXT');
+    await addColumn('sync_queue', 'lastError TEXT');
   }
 
   /// A farmer's per-recipient choices about who may see which of their data.

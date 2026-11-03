@@ -57,11 +57,19 @@ class SavingsLocalDataSource {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<List<SavingsTransaction>> getTransactions(String groupId) async {
+  Future<List<SavingsTransaction>> getTransactions(String groupId) =>
+      _query('groupId = ?', [groupId]);
+
+  /// Every transaction recorded by one member, across groups.
+  Future<List<SavingsTransaction>> getMemberTransactions(String memberId) =>
+      _query('memberId = ?', [memberId]);
+
+  Future<List<SavingsTransaction>> _query(String where, List<Object?> args) async {
     final rows = await db.query(
       'savings_transactions',
-      where: 'groupId = ?',
-      whereArgs: [groupId],
+      where: where,
+      whereArgs: args,
+      orderBy: 'date DESC',
     );
     return rows
         .map(

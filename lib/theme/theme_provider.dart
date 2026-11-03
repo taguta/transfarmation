@@ -21,7 +21,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   Future<void> _loadFromCache() async {
     try {
       final box = await _openBoxSafe(_boxName);
-      if (box != null) {
+      if (box != null && ref.mounted) {
         final stored = box.get(_key, defaultValue: 'light') as String;
         state = _fromString(stored);
       }

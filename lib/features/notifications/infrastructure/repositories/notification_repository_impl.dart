@@ -19,23 +19,13 @@ class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<void> markAsRead(String id) async {
     await local.markAsRead(id);
-    await db.insert('sync_queue', {
-      'id': id,
-      'type': 'notification_read',
-      'payload': '{"id": "$id"}',
-      'retryCount': 0,
-    });
+    // Read state stays on this device; nothing is sent to the cloud.
   }
 
   @override
   Future<void> markAllRead() async {
     await local.markAllRead();
-    await db.insert('sync_queue', {
-      'id': DateTime.now().toIso8601String(),
-      'type': 'notification_mark_all_read',
-      'payload': '{}',
-      'retryCount': 0,
-    });
+    // Read state stays on this device; nothing is sent to the cloud.
   }
 
   @override

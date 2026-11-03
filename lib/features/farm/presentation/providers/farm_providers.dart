@@ -1,43 +1,39 @@
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/farm.dart';
+import '../../infrastructure/datasource/farm_profile_store.dart';
 import '../../../../core/providers/data_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
-final farmProfileRepositoryProvider = Provider((ref) {
-  return ref.watch(databaseProvider);
+final farmProfileRepositoryProvider = Provider<FarmProfileStore>((ref) {
+  return FarmProfileStore(ref.watch(databaseProvider));
 });
 
 class FarmNotifier extends AsyncNotifier<Farm> {
   @override
   Future<Farm> build() async {
-    final db = ref.watch(farmProfileRepositoryProvider);
-    final data = await db.query('farm_profile', where: 'id = ?', whereArgs: ['farm-001']);
-    
-    if (data.isEmpty) {
-      // Create initial DB if it doesn't exist
-      final initialFarm = Farm(
-        id: 'farm-001',
-        farmerId: ref.read(activeFarmerIdProvider),
-        name: 'My Farm',
-        province: 'Mashonaland East',
-        sizeHectares: 0,
-        farmingMethod: FarmingMethod.rainfed,
-        crops: [],
-        livestock: [],
-      );
-      await db.insert('farm_profile', {'id': 'farm-001', 'data': jsonEncode(initialFarm.toJson())});
-      return initialFarm;
-    }
-    
-    return Farm.fromJson(jsonDecode(data.first['data'] as String));
+    final store = ref.watch(farmProfileRepositoryProvider);
+    final saved = await store.load();
+    if (saved != null) return saved;
+
+    // First use on this device: start with an empty profile.
+    final initialFarm = Farm(
+      id: 'farm-001',
+      farmerId: ref.read(activeFarmerIdProvider),
+      name: 'My Farm',
+      province: 'Mashonaland East',
+      sizeHectares: 0,
+      farmingMethod: FarmingMethod.rainfed,
+      crops: [],
+      livestock: [],
+    );
+    await store.save(initialFarm);
+    return initialFarm;
   }
 
   Future<void> addCrop(CropRecord crop) async {
-    final db = ref.read(farmProfileRepositoryProvider);
-    final currentFarm = state.value!;
-    
-    final updatedFarm = Farm(
+    final currentFarm = state.value;
+    if (currentFarm == null) return;
+    await ref.read(farmProfileRepositoryProvider).save(Farm(
       id: currentFarm.id,
       farmerId: currentFarm.farmerId,
       name: currentFarm.name,
@@ -46,23 +42,14 @@ class FarmNotifier extends AsyncNotifier<Farm> {
       farmingMethod: currentFarm.farmingMethod,
       crops: [...currentFarm.crops, crop],
       livestock: currentFarm.livestock,
-    );
-    
-    await db.update(
-      'farm_profile',
-      {'data': jsonEncode(updatedFarm.toJson())},
-      where: 'id = ?',
-      whereArgs: ['farm-001'],
-    );
-    
-    ref.invalidateSelf();
+    ));
+    if (ref.mounted) ref.invalidateSelf();
   }
 
   Future<void> updateFarmProfile(double sizeHectares, String farmName) async {
-    final db = ref.read(farmProfileRepositoryProvider);
-    final currentFarm = state.value!;
-    
-    final updatedFarm = Farm(
+    final currentFarm = state.value;
+    if (currentFarm == null) return;
+    await ref.read(farmProfileRepositoryProvider).save(Farm(
       id: currentFarm.id,
       farmerId: currentFarm.farmerId,
       name: farmName,
@@ -71,16 +58,8 @@ class FarmNotifier extends AsyncNotifier<Farm> {
       farmingMethod: currentFarm.farmingMethod,
       crops: currentFarm.crops,
       livestock: currentFarm.livestock,
-    );
-    
-    await db.update(
-      'farm_profile',
-      {'data': jsonEncode(updatedFarm.toJson())},
-      where: 'id = ?',
-      whereArgs: ['farm-001'],
-    );
-    
-    ref.invalidateSelf();
+    ));
+    if (ref.mounted) ref.invalidateSelf();
   }
 }
 

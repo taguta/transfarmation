@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:transfarmation/features/feasibility/domain/entities/feasibility_plan.dart';
 import 'package:transfarmation/features/feasibility/domain/services/feasibility_calculator.dart';
 
-FeasibilityInputs _inputs({double loan = 3000, double price = 3.0}) => FeasibilityInputs(
+FeasibilityInputs _inputs({double loan = 3000, double price = 3.0, int term = 18, int grace = 8}) => FeasibilityInputs(
   crop: 'Tobacco',
   hectares: 1,
   yieldKgPerHa: 2000,
@@ -11,8 +11,8 @@ FeasibilityInputs _inputs({double loan = 3000, double price = 3.0}) => Feasibili
   levyPct: 2,
   loanAmount: loan,
   annualInterestPct: 18,
-  loanTermMonths: 18,
-  graceMonths: 8,
+  loanTermMonths: term,
+  graceMonths: grace,
   ownContribution: 0,
   startDate: DateTime(2026, 10),
 );
@@ -47,5 +47,26 @@ void main() {
     final r = FeasibilityCalculator.compute(_inputs(loan: 0));
     expect(r.totalRepayment, 0);
     expect(r.dscr.isInfinite, isTrue);
+  });
+
+  test('net profit subtracts only interest, not the loan principal', () {
+    final withLoan = FeasibilityCalculator.compute(_inputs());
+    final noLoan = FeasibilityCalculator.compute(_inputs(loan: 0));
+    expect(withLoan.netProfit, closeTo(noLoan.netProfit - withLoan.totalInterest, 0.01));
+  });
+
+  test('break-even price adds interest to costs, not the whole repayment', () {
+    final r = FeasibilityCalculator.compute(_inputs());
+    const kg = 2 * 2000.0;
+    expect(r.breakEvenPricePerKg, closeTo((r.totalCosts + r.totalInterest) / (kg * 0.98), 1e-6));
+  });
+
+  test('a loan longer than the plan is not squeezed into 24 months', () {
+    final short = FeasibilityCalculator.compute(_inputs(term: 24, grace: 0));
+    final long = FeasibilityCalculator.compute(_inputs(term: 36, grace: 0));
+    // Smaller monthly payments, and part of the loan is still owed at month 24.
+    expect(long.months.first.repayment, lessThan(short.months.first.repayment));
+    expect(long.totalRepayment, lessThan(short.totalRepayment));
+    expect(long.warnings.any((w) => w.contains('still owed')), isTrue);
   });
 }

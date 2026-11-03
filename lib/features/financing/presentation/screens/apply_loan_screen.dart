@@ -25,7 +25,7 @@ class _ApplyLoanScreenState extends ConsumerState<ApplyLoanScreen> {
   final _formKeys = List.generate(4, (_) => GlobalKey<FormState>());
 
   // Step 1: Personal
-  final _farmNameController = TextEditingController(text: 'Moyo Family Farm');
+  final _farmNameController = TextEditingController();
   String _province = 'Mashonaland East';
 
   // Step 2: Farm details
@@ -521,7 +521,7 @@ class _ApplyLoanScreenState extends ConsumerState<ApplyLoanScreen> {
   }
 
   Widget _buildPlanShare() {
-    final plans = ref.watch(feasibilityPlansProvider).valueOrNull ?? const [];
+    final plans = ref.watch(feasibilityPlansProvider).value ?? const [];
     if (plans.isEmpty) {
       return Text(
         'Tip: build a feasibility plan first and you can attach it to strengthen this application.',
@@ -578,7 +578,8 @@ class _ApplyLoanScreenState extends ConsumerState<ApplyLoanScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Please confirm all details before submitting',
+            'Please confirm all details. When you submit, verified lenders on '
+            'Transfarmation can see this application so they can make you an offer.',
             style: AppTextStyles.bodyMd.copyWith(
               color: Palette.textSecondary,
             ),

@@ -251,7 +251,7 @@ class _GroupOrderCardState extends ConsumerState<_GroupOrderCard> {
                     ref.invalidate(cooperativesProvider);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Joined ${order.productName} order. Saved locally and synced.')),
+                        SnackBar(content: Text('Joined ${order.productName} order for 1 unit. It will sync when you are online.')),
                       );
                     }
                   } catch (e) {

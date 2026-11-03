@@ -54,7 +54,7 @@ class ContractFarmingScreen extends ConsumerWidget {
                     final f = filters[index];
                     final isSelected = f == filter;
                     return GestureDetector(
-                      onTap: () => ref.read(contractFilterProvider.notifier).state = f,
+                      onTap: () => ref.read(contractFilterProvider.notifier).set(f),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
@@ -102,7 +102,7 @@ class ContractFarmingScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('ML Kit Initialized: Scanning Paper Contract...')),
+            const SnackBar(content: Text('Scanning paper contracts is not available yet.')),
           );
         },
         backgroundColor: AppColors.earthBrown,

@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/profile_settings.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasource/local/profile_sqlite.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
   final ProfileLocalDataSource local;
@@ -19,17 +19,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<void> updateSettings(ProfileSettings settings) async {
     await local.saveSettings(userId, settings);
-    await db.insert('sync_queue', {
-      'id': 'profile_$userId',
-      'type': 'user_profile',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: 'profile_$userId', type: 'user_profile', payload: {
         'userId': userId,
         'pushNotifications': settings.pushNotifications,
         'smsAlerts': settings.smsAlerts,
         'emailUpdates': settings.emailUpdates,
         'language': settings.language,
-      }),
-      'retryCount': 0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      });
   }
 }

@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/sensor_node.dart';
 import '../../domain/repositories/iot_repository.dart';
 import '../datasource/local/iot_sqlite.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class IotRepositoryImpl implements IotRepository {
   final IotLocalDataSource local;
@@ -18,10 +18,7 @@ class IotRepositoryImpl implements IotRepository {
   @override
   Future<void> saveSensor(SensorNode sensor) async {
     await local.saveSensor(sensor);
-    await db.insert('sync_queue', {
-      'id': sensor.id,
-      'type': 'iot_sensor',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: sensor.id, type: 'iot_sensor', payload: {
         'id': sensor.id,
         'name': sensor.name,
         'type': sensor.type,
@@ -30,8 +27,6 @@ class IotRepositoryImpl implements IotRepository {
         'currentValue': sensor.currentValue,
         'trend': sensor.trend,
         'lastUpdated': sensor.lastUpdated.toIso8601String(),
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 }

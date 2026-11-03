@@ -121,3 +121,61 @@ Core farmer features work offline. Remaining work before real farmers use it, in
 6. **Re-audit** every module for sync coverage, fix the mark-before-commit issue, run on real Android and iOS devices (including an upgrade from an older database), and load test on low-end Android.
 
 Nothing in this list should be marketed as live until it ships.
+
+## 2d. Fixes from the codebase review (2026-11-02)
+The review found that some modules marked Complete above did not save anything. Changes made:
+
+* **Farm Records:** "Add Farm" and a new "Add field" button now save real records (they only showed a message before). The fake "Log with Voice" button is gone.
+* **Savings:** "Make Contribution" records the member's payment (it only showed a message before). Contributions count towards the group total only once a treasurer confirms them; members cannot confirm their own. "Create group" is admin-only and hidden from the app.
+* **Loan offers:** "Details" shows the offer; "Apply for this" opens the application. Lenders see only applications the farmer submitted to lenders (`shareWithLenders`), and only payments on loans they decided.
+* **Marketplace:** a farmer's listing is now published to `marketplace_products`, so buyers see it. The invented sample products are gone.
+* **Sync:** a queued item is marked synced only after the cloud accepts it. A rejected item no longer blocks the rest of the queue. A change that would overwrite a newer cloud copy is kept and shown on the sync screen with Try again / Discard. Per-user data now arrives through real-time listeners instead of polling every minute. Reference data is read every 30 minutes.
+* **Ledger:** cloud ledger lines are append-only. Removing a synced line marks it void instead of deleting it (schema v17).
+* **Rules:** ledger, savings, group-order quantities, forum posts and product listings are validated; savings groups can only be created by an admin.
+* **Functions:** the alert push now listens on `forum_posts` and sends only for verified experts. `onFarmModified` and `monitorIotTelemetry` are removed. Running totals are protected against duplicate trigger delivery.
+* **Feasibility:** net profit and break-even no longer count loan principal as a cost. Loans longer than 24 months are amortised over their real term.
+* **Honest labels:** remaining placeholder buttons now say the feature is not available yet. The fixed fertiliser "AI suggestion" and the simulated sensor pairing are removed, and "AI Diagnosis" is renamed "Crop Check".
+
+**Still open:** GetX or Riverpod, and the SQLite queue or the design's command documents (an architecture decision); App Check; phone sign-in; push notifications on the client; photos in Cloud Storage; Shona and Ndebele.
+
+## 2e. Money records are written by the server (2026-11-02)
+Ledger lines, loan payments and savings contributions are no longer written by the phone. The phone creates a command at `users/{uid}/commands/{id}`; the `processCommand` Cloud Function validates it (amount above zero and under a limit, a date near today, the loan is the farmer's and approved, the savings group exists) and writes the record itself. The rules refuse any direct write to those three collections.
+
+* **Result on the phone:** a row shows as waiting until the server reports `applied`. If the server `rejected` it, the row is removed (or, for a removal, restored) and a notification says why.
+* **Removing a ledger line** sends `ledger.void`. If the line's own command has not been processed yet, the server retries the void later instead of rejecting it.
+* **Savings:** a contribution counts towards the group total only after a treasurer or admin confirms it. Group membership is not checked yet because joining a group is still a request with no approval step.
+* **Also fixed:** the cloud listener wrote an `isSynced` column to tables that do not have one (notifications, farm inputs, commodity prices), so those reads failed silently. It now writes only the columns a table has. A notification's read state is no longer reset by the cloud copy.
+
+**Deploy in this order,** because an app that still writes directly is refused once the new rules are live:
+1. `firebase deploy --only firestore:indexes` (a new index on `commands`; wait until it shows as built).
+2. `firebase deploy --only functions` (adds `processCommand`).
+3. `firebase deploy --only firestore:rules`.
+4. Release the new app. Older app versions can no longer save ledger lines, loan payments or savings contributions, so require an update.
+5. Set a TTL policy on the field `expireAt` for the `commands` and `processed` collections (Firebase console, Firestore, TTL), so finished commands are removed after 30 days.
+
+**Not tested:** the rules and the function against the emulator (it cannot be downloaded in the review workspace). The validators have 14 unit tests (`cd functions && npm test`).
+
+## 2f. Home summary built by the server (2026-11-02)
+`users/{uid}/home/current` holds the farmer's cash in, cash out and what they owe, in whole cents (so repeated adding and removing cannot drift). Cloud Functions are its only writer.
+
+* **Cash tiles** change in the same transaction that applies each `ledger.add` or `ledger.void`, so they cannot disagree with the ledger.
+* **What is owed** (approved and disbursed loans minus recorded payments) is recomputed from scratch whenever a loan changes or a payment is created. An overpaid loan cannot hide what is owed on another.
+* **First build:** until a baseline exists the summary is not touched (incrementing would show only new entries). The app asks for it with a `home.rebuild` command when the document is missing; the server reads the farmer's whole history once. A rebuild is refused if one finished in the last 10 minutes.
+* **On the phone:** the summary is cached in `home_model` (schema v18). The home screen shows the server's figures when nothing is waiting, and the phone's own figures while changes are waiting, labelled "Ledger (N waiting)", so something entered offline always shows.
+* **New phone or reinstall:** the farmer's ledger lines are now restored from the cloud (the ledger is server-written, so it is the record), and the home screen shows the server balance straight away.
+* **Not built yet:** the hero (stage, next action) and the alerts list from the design. They need the farm calendar on the server; alerts are still generated on the phone.
+
+**Deploy in this order:** `firebase deploy --only functions`, then `firebase deploy --only firestore:rules`, then release the app. Functions first, because the rules now allow a `home.rebuild` command that only the new function understands. Each farmer's first app open triggers one rebuild, which reads their entire ledger once.
+
+**Not tested:** the rules and functions against the emulator. The arithmetic has 10 unit tests (`cd functions && npm test`, 24 in all).
+
+## 2g. Direct writes while on the free plan (2026-11-03)
+
+Cloud Functions need the Firebase Blaze plan, so money records are written by the phone again, with the rules as the only check. One switch controls this: `kServerCommands` in `lib/core/sync/command_types.dart` (now `false`).
+
+What the rules enforce in this mode: a ledger line is created under the caller's own id with a positive amount and can later only be voided once; a loan payment must be on the caller's own approved or disbursed loan; a savings contribution needs membership of that group and cannot be pre-confirmed; a member joins only as themselves, under `<groupId>_<uid>`.
+
+What is lost until commands are on: the server-built home summary (the app uses its own figures), a server verdict on each change, and the group totals maintained by functions. Amounts are checked for range, not for sums.
+
+To turn commands on later: upgrade to Blaze, deploy the functions, restore the command-only rules (closed `write: false` on ledger entries, loan payments, savings transactions and group members), then set `kServerCommands = true`. The command code and tests are kept for that day.
+

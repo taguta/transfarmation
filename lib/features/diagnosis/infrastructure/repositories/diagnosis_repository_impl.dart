@@ -5,6 +5,7 @@ import '../../domain/entities/diagnosis.dart';
 import '../../domain/repositories/diagnosis_repository.dart';
 import '../datasource/local/diagnosis_sqlite.dart';
 import '../datasource/remote/diagnosis_firestore.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class DiagnosisRepositoryImpl implements DiagnosisRepository {
   final DiagnosisLocalDataSource local;
@@ -37,12 +38,7 @@ class DiagnosisRepositoryImpl implements DiagnosisRepository {
   @override
   Future<void> saveDiagnosis(DiagnosisResult result) async {
     await local.saveDiagnosis(result);
-    await db.insert('sync_queue', {
-      'id': result.id,
-      'type': 'diagnosis',
-      'payload': jsonEncode({'id': result.id, ..._summary(result)}),
-      'retryCount': 0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await SyncOutbox.add(db, id: result.id, type: 'diagnosis', payload: {'id': result.id, ..._summary(result)});
   }
 
   /// Photos larger than this are left out: a Firestore document must stay
@@ -65,19 +61,14 @@ class DiagnosisRepositoryImpl implements DiagnosisRepository {
     final now = DateTime.now();
     final photo = await _photoBase64(result.imagePath);
     await local.markEscalated(result.id, now);
-    await db.insert('sync_queue', {
-      'id': 'esc_${result.id}',
-      'type': 'diagnosis_escalation',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: 'esc_${result.id}', type: 'diagnosis_escalation', payload: {
         'id': 'esc_${result.id}',
         'diagnosisId': result.id,
         'status': 'open',
         'createdAt': now.toIso8601String(),
         if (photo != null) 'photoBase64': photo,
         ..._summary(result),
-      }),
-      'retryCount': 0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      });
   }
 
   @override

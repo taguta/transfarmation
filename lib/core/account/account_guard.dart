@@ -8,13 +8,16 @@ class AccountGuard {
   final LocalDataCleaner cleaner;
   final Future<String?> Function() readOwner;
   final Future<void> Function(String? uid) writeOwner;
+  final Future<void> Function() resetRoles;
 
   AccountGuard(
     this.cleaner, {
     Future<String?> Function()? readOwner,
     Future<void> Function(String? uid)? writeOwner,
+    Future<void> Function()? resetRoles,
   }) : readOwner = readOwner ?? (() => AppPrefs.dataOwnerUid),
-       writeOwner = writeOwner ?? AppPrefs.setDataOwnerUid;
+       writeOwner = writeOwner ?? AppPrefs.setDataOwnerUid,
+       resetRoles = resetRoles ?? AppPrefs.resetRoles;
 
   /// Call when the signed-in account is known. Returns true if another person's
   /// data was cleared. A device with no recorded owner (installed before this
@@ -26,6 +29,7 @@ class AccountGuard {
     var cleared = false;
     if (owner != null) {
       await cleaner.clearUserData();
+      await resetRoles();
       cleared = true;
     }
     await writeOwner(uid);
@@ -35,6 +39,7 @@ class AccountGuard {
   /// Clears everything and forgets the owner, for an explicit sign-out.
   Future<void> clearForSignOut() async {
     await cleaner.clearUserData();
+    await resetRoles();
     await writeOwner(null);
   }
 }

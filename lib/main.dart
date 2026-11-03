@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,12 +27,33 @@ import 'features/financing/infrastructure/datasource/local/loan_sqlite.dart';
 import 'core/database/data_seeder.dart';
 
 
+/// The reCAPTCHA v3 site key for App Check on the web, passed at build time:
+/// flutter build web --dart-define=RECAPTCHA_SITE_KEY=...
+const _recaptchaSiteKey = String.fromEnvironment('RECAPTCHA_SITE_KEY');
+
+/// Proves to Firebase that requests come from this app and not a script.
+/// Failing to start it must never stop the app, so errors are only logged.
+Future<void> _activateAppCheck() async {
+  // On the web a site key is needed; without one, leave App Check off.
+  if (kIsWeb && _recaptchaSiteKey.isEmpty) return;
+  try {
+    await FirebaseAppCheck.instance.activate(
+      providerWeb: ReCaptchaV3Provider(_recaptchaSiteKey),
+      providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
+      providerApple: kDebugMode ? const AppleDebugProvider() : const AppleAppAttestProvider(),
+    );
+  } catch (e) {
+    debugPrint('App Check could not start: $e');
+  }
+}
+
 void main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
   await Hive.initFlutter();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await _activateAppCheck();
   if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
   final db = await initDatabase();
   // Demo farm and loans exist only for guest browsing (REQUIRE_AUTH=false).
@@ -106,6 +128,12 @@ class _AccountScopeState extends State<AccountScope> {
     return ProviderScope(
       key: ValueKey(_epoch),
       overrides: [databaseProvider.overrideWithValue(widget.db)],
+      // Riverpod 3 retries failing providers automatically. Most providers
+      // here read the local database, where a retry cannot help and would
+      // hide the error behind a spinner, so keep Riverpod 2's behaviour:
+      // fail once and show the error. Cloud data has its own retry (sync
+      // queue backoff and Firestore listeners reconnecting).
+      retry: (retryCount, error) => null,
       child: const TransfarmationApp(),
     );
   }

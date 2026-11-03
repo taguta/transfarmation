@@ -9,6 +9,7 @@ import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/entities/farm.dart';
 import '../providers/farm_record_providers.dart';
+import '../widgets/farm_forms.dart';
 
 class FarmRecordScreen extends ConsumerStatefulWidget {
   const FarmRecordScreen({super.key});
@@ -96,26 +97,14 @@ class _FarmRecordScreenState extends ConsumerState<FarmRecordScreen> with Single
                 ),
               ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.mic, color: Colors.white),
-                  SizedBox(width: 8),
-                  Expanded(child: Text('Listening... "Applied 50 kg basal fertilizer..."\nAI mapping to Form Data...')),
-                ],
-              ),
+      floatingActionButton: farm == null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => showAddFieldDialog(context, ref, farm),
               backgroundColor: AppColors.forestGreen,
-              duration: Duration(seconds: 4),
+              icon: const Icon(Icons.add_rounded, color: Colors.white),
+              label: const Text('Add field', style: TextStyle(color: Colors.white)),
             ),
-          );
-        },
-        backgroundColor: AppColors.forestGreen,
-        icon: const Icon(Icons.mic_rounded, color: Colors.white),
-        label: const Text('Log with Voice', style: TextStyle(color: Colors.white)),
-      ),
     );
   }
 }
@@ -797,9 +786,9 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
 }
 
 // --- Empty state ---
-class _EmptyState extends StatelessWidget {
+class _EmptyState extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -817,11 +806,7 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xl),
             FilledButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Add Farm initiated. Data will be saved locally first.')),
-                );
-              },
+              onPressed: () => showAddFarmDialog(context, ref),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Add Farm'),
             ),

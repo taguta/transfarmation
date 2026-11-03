@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../../core/utils/responsive.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../core/router/app_router.dart' show requireAuth;
+import '../../infrastructure/google_auth.dart';
 import '../providers/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -207,6 +207,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   label: const Text('Continue with Google'),
                 ),
 
+                const SizedBox(height: AppSpacing.md),
+
+                OutlinedButton.icon(
+                  onPressed: _isLoading ? null : () => context.go('/login/phone'),
+                  icon: const Icon(Icons.phone_rounded),
+                  label: const Text('Continue with phone number'),
+                ),
+
                 const SizedBox(height: AppSpacing.sm),
 
                 // Only meaningful when the router lets signed-out users in;
@@ -274,28 +282,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     try {
-      final googleSignIn = GoogleSignIn();
-      final googleUser = await googleSignIn.signIn();
-      
-      if (googleUser != null) {
-        final googleAuth = await googleUser.authentication;
-        if (googleAuth.idToken != null) {
-          final credential = GoogleAuthProvider.credential(
-            accessToken: googleAuth.accessToken,
-            idToken: googleAuth.idToken,
-          );
-          
-          await FirebaseAuth.instance.signInWithCredential(credential);
-          if (mounted) context.go('/home');
-        } else {
-          throw FirebaseAuthException(
-            code: 'ERROR_MISSING_GOOGLE_ID_TOKEN',
-            message: 'Missing Google ID Token',
-          );
-        }
-      }
+      final result = await GoogleAuth.signIn();
+      if (result != null && mounted) context.go('/home');
     } on FirebaseAuthException catch (e) {
-      if (mounted) {
+      if (mounted && e.code != 'popup-closed-by-user' && e.code != 'cancelled-popup-request') {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_errorMessage(e.code))),
         );

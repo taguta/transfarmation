@@ -2,8 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../features/auth/infrastructure/google_auth.dart';
 import '../providers/data_providers.dart';
 import 'account_guard.dart';
 import 'local_data_cleaner.dart';
@@ -49,9 +49,7 @@ Future<void> signOutAndClear(BuildContext context, WidgetRef ref) async {
     // Clear first, so the screens rebuilt after sign-out find an empty database.
     await AccountGuard(cleaner).clearForSignOut();
     await FirebaseAuth.instance.signOut();
-    try {
-      await GoogleSignIn().signOut();
-    } catch (_) {}
+    await GoogleAuth.signOut();
     router.go('/login');
     messenger.showSnackBar(const SnackBar(content: Text('Signed out. Data removed from this phone.')));
   } catch (e) {

@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/farm_input.dart';
 import '../../domain/repositories/input_repository.dart';
 import '../datasource/local/input_sqlite.dart';
 import '../datasource/remote/input_firestore.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class InputRepositoryImpl implements InputRepository {
   final InputLocalDataSource local;
@@ -20,18 +20,13 @@ class InputRepositoryImpl implements InputRepository {
   @override
   Future<void> applyForSubsidy(SubsidyApplication application) async {
     await local.saveSubsidyApplication(application);
-    await db.insert('sync_queue', {
-      'id': application.id,
-      'type': 'subsidy_application',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: application.id, type: 'subsidy_application', payload: {
         'id': application.id,
         'programId': application.programId,
         'programName': application.programName,
         'status': application.status,
         'appliedDate': application.appliedDate.toIso8601String(),
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 
   @override

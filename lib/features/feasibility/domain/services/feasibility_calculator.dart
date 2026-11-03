@@ -102,21 +102,32 @@ class FeasibilityCalculator {
       }
     }
 
-    // Loan: drawn in month 0, interest accrues through grace, then amortises.
+    // Loan: drawn in month 0, interest accrues through grace, then amortises
+    // over the full term. A term longer than the plan is not squeezed into
+    // it: payments after month 24 are simply outside the plan.
     final repay = List<double>.filled(horizonMonths, 0);
     final r = i.annualInterestPct / 100 / 12;
-    final grace = i.graceMonths.clamp(0, horizonMonths - 1);
-    final payMonths = max(1, min(i.loanTermMonths, horizonMonths) - grace);
+    final grace = max(0, min(i.graceMonths, i.loanTermMonths - 1));
+    final payMonths = max(1, i.loanTermMonths - grace);
     var totalInterest = 0.0;
+    var principalRepaid = 0.0;
+    var owedAtEnd = 0.0;
     if (i.loanAmount > 0) {
       final balanceAfterGrace = i.loanAmount * pow(1 + r, grace);
       final payment = r == 0
           ? balanceAfterGrace / payMonths
           : balanceAfterGrace * r / (1 - pow(1 + r, -payMonths));
+      var balance = balanceAfterGrace;
       for (var m = 0; m < payMonths && grace + m < horizonMonths; m++) {
         repay[grace + m] = payment;
+        final interest = balance * r;
+        balance -= payment - interest;
       }
-      totalInterest = payment * payMonths - i.loanAmount;
+      final paidInPlan = repay.fold(0.0, (a, b) => a + b);
+      // Principal repaid inside the plan; the rest of each payment is interest.
+      owedAtEnd = max(0.0, balance);
+      principalRepaid = max(0.0, min(i.loanAmount, i.loanAmount - owedAtEnd));
+      totalInterest = paidInPlan - principalRepaid;
     }
 
     var cash = i.ownContribution;
@@ -147,9 +158,11 @@ class FeasibilityCalculator {
     final operating = totalRevenue - totalCosts - totalLevies;
     final dscr = totalRepayment == 0 ? double.infinity : operating / totalRepayment;
     final kg = i.hectares * i.yieldKgPerHa * cycles;
+    // The loan paid for part of the costs, so only its interest is an extra
+    // cost; counting principal as well would charge those costs twice.
     final breakEven = kg == 0
         ? 0.0
-        : (totalCosts + totalRepayment) / (kg * (1 - i.levyPct / 100));
+        : (totalCosts + totalInterest) / (kg * (1 - i.levyPct / 100));
 
     final warnings = <String>[];
     if (minCash < 0) {
@@ -161,7 +174,8 @@ class FeasibilityCalculator {
           'lenders usually want at least ${minDscr.toStringAsFixed(2)}.');
     }
     if (i.loanAmount > 0 && i.loanTermMonths > horizonMonths) {
-      warnings.add('Loan term runs past the 24-month plan; only the first 24 months are shown.');
+      warnings.add('Loan term runs past the 24-month plan; '
+          '${owedAtEnd.toStringAsFixed(0)} is still owed at the end of month 24.');
     }
     if (operating <= 0) warnings.add('Revenue does not cover production costs.');
 
@@ -172,7 +186,9 @@ class FeasibilityCalculator {
       totalLevies: totalLevies,
       totalRepayment: totalRepayment,
       totalInterest: totalInterest,
-      netProfit: operating - totalRepayment,
+      // Profit is what the farm earned after interest. Repaying principal is
+      // returning borrowed money, not a cost; it shows in cash, not profit.
+      netProfit: operating - totalInterest,
       minCash: minCash,
       dscr: dscr,
       breakEvenPricePerKg: breakEven,

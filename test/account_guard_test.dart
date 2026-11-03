@@ -14,11 +14,13 @@ void main() {
   late Database db;
   late LocalDataCleaner cleaner;
   String? owner;
+  var rolesReset = 0;
 
   AccountGuard guard() => AccountGuard(
     cleaner,
     readOwner: () async => owner,
     writeOwner: (u) async => owner = u,
+    resetRoles: () async => rolesReset++,
   );
 
   LedgerEntry entry(String id, String farmer) => LedgerEntry(
@@ -33,6 +35,7 @@ void main() {
 
   setUp(() async {
     owner = null;
+    rolesReset = 0;
     dir = Directory.systemTemp.createTempSync('guard_test');
     db = await SqliteService.openAt(p.join(dir.path, 'agrolink.db'));
     cleaner = LocalDataCleaner(db);
@@ -117,5 +120,14 @@ void main() {
     for (final t in LocalDataCleaner.userTables) {
       expect(names, contains(t), reason: t);
     }
+  });
+
+  test('roles are reset on sign-out and when another account signs in', () async {
+    await guard().reconcile('alice');
+    expect(rolesReset, 0);
+    await guard().reconcile('bob');
+    expect(rolesReset, 1);
+    await guard().clearForSignOut();
+    expect(rolesReset, 2);
   });
 }

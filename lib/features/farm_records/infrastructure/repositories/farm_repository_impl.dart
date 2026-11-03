@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/farm.dart';
 import '../../domain/repositories/farm_repository.dart';
 import '../datasource/local/farm_sqlite.dart';
 import '../datasource/remote/farm_firestore.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class FarmRepositoryImpl implements FarmRepository {
   final FarmLocalDataSource local;
@@ -15,18 +15,13 @@ class FarmRepositoryImpl implements FarmRepository {
   @override
   Future<void> saveFarm(Farm farm) async {
     await local.saveFarm(farm);
-    await db.insert('sync_queue', {
-      'id': farm.id,
-      'type': 'farm',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: farm.id, type: 'farm', payload: {
         'id': farm.id,
         'name': farm.name,
         'farmerId': farm.farmerId,
         'totalHectares': farm.totalHectares,
         'region': farm.region,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 
   @override
@@ -38,10 +33,7 @@ class FarmRepositoryImpl implements FarmRepository {
   @override
   Future<void> saveField(String farmId, FarmField field) async {
     await local.saveField(farmId, field);
-    await db.insert('sync_queue', {
-      'id': field.id,
-      'type': 'farm_field',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: field.id, type: 'farm_field', payload: {
         'farmId': farmId,
         'id': field.id,
         'name': field.name,
@@ -50,18 +42,13 @@ class FarmRepositoryImpl implements FarmRepository {
         'season': field.season,
         'status': field.status,
         'yieldTonnes': field.yieldTonnes,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 
   @override
   Future<void> saveLivestock(String farmId, LivestockRecord record) async {
     await local.saveLivestock(farmId, record);
-    await db.insert('sync_queue', {
-      'id': record.id,
-      'type': 'livestock',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: record.id, type: 'livestock', payload: {
         'farmId': farmId,
         'id': record.id,
         'type': record.type,
@@ -72,9 +59,7 @@ class FarmRepositoryImpl implements FarmRepository {
         'dateOfBirth': record.dateOfBirth?.toIso8601String(),
         'weight': record.weight,
         'status': record.status,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 }
 

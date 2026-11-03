@@ -258,25 +258,49 @@ void main() {
         expect(LedgerSummary.of(entries).balance, closeTo(sale.net, 1e-9));
         expect(await db.query('sync_queue', where: "type = 'ledger_entry'"), hasLength(3));
 
+        // Never synced: removing the sale drops its queued lines entirely.
         await repo.deleteEntry(entries.first.id);
 
         expect(await repo.getEntries(), isEmpty);
+        expect(await db.query('ledger_entries'), isEmpty);
         expect(await db.query('sync_queue', where: "type = 'ledger_entry'"), isEmpty);
-        expect(await db.query('sync_queue', where: "type = 'ledger_delete'"), hasLength(3));
+        expect(await db.query('sync_queue', where: "type = 'ledger_void'"), isEmpty);
       });
 
-      test('re-saving an entry cancels its queued cloud delete', () async {
+      test('a synced sale is voided, not deleted, and the void is queued', () async {
+        final repo = LedgerRepository(db);
+        const sale = SaleSettlement(kg: 1000, pricePerKg: 3, levyPct: 2);
+        await repo.addEntries(sale.toEntries(
+          groupId: 'g2', farmerId: 'f1', crop: 'Tobacco', buyer: '', date: DateTime(2026, 4, 1),
+        ));
+        // Simulate a completed sync.
+        await db.delete('sync_queue');
+        await db.update('ledger_entries', {'isSynced': 1});
+
+        final entries = await repo.getEntries();
+        await repo.deleteEntry(entries.first.id);
+
+        expect(await repo.getEntries(), isEmpty);
+        final rows = await db.query('ledger_entries');
+        expect(rows, hasLength(entries.length));
+        expect(rows.every((r) => r['voidedAt'] != null), isTrue);
+        expect(await db.query('sync_queue', where: "type = 'ledger_void'"), hasLength(entries.length));
+      });
+
+      test('re-saving an entry cancels its queued void', () async {
         final repo = LedgerRepository(db);
         final e = LedgerEntry(
           id: 'e1', farmerId: 'f1', type: LedgerType.income, category: 'Crop sales',
           amount: 10, note: '', date: DateTime(2026, 4, 1),
         );
         await repo.addEntry(e);
+        await db.delete('sync_queue');
+        await db.update('ledger_entries', {'isSynced': 1});
         await repo.deleteEntry('e1');
-        expect(await db.query('sync_queue', where: "id = 'ledger_del_e1'"), hasLength(1));
+        expect(await db.query('sync_queue', where: "id = 'ledger_void_e1'"), hasLength(1));
 
         await repo.addEntry(e);
-        expect(await db.query('sync_queue', where: "id = 'ledger_del_e1'"), isEmpty);
+        expect(await db.query('sync_queue', where: "id = 'ledger_void_e1'"), isEmpty);
         expect(await repo.getEntries(), hasLength(1));
       });
     });

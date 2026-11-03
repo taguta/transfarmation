@@ -58,7 +58,7 @@ class MarketPriceScreen extends ConsumerWidget {
                     final cat = categories[index];
                     final isSelected = cat.$1 == selectedCat;
                     return GestureDetector(
-                      onTap: () => ref.read(selectedCategoryProvider.notifier).state = cat.$1,
+                      onTap: () => ref.read(selectedCategoryProvider.notifier).set(cat.$1),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
@@ -89,7 +89,7 @@ class MarketPriceScreen extends ConsumerWidget {
                      child: FilledButton.tonalIcon(
                        onPressed: () {
                          ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Localized Arbitrage Heatmap Enabled!')),
+                           const SnackBar(content: Text('The price map is not available yet.')),
                          );
                        },
                        icon: const Icon(Icons.map_rounded, size: 18),
@@ -101,7 +101,7 @@ class MarketPriceScreen extends ConsumerWidget {
                      child: FilledButton.tonalIcon(
                        onPressed: () {
                          ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Custom Alert: Ping when Soybeans > \$500/ton set.')),
+                           const SnackBar(content: Text('Price alerts are not available yet.')),
                          );
                        },
                        icon: const Icon(Icons.notifications_active_rounded, size: 18),
@@ -114,12 +114,12 @@ class MarketPriceScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Show AI Predictive Trendlines', style: AppTextStyles.labelMd.copyWith(color: Palette.textPrimary)),
+                  Text('Price forecasts (coming soon)', style: AppTextStyles.labelMd.copyWith(color: Palette.textPrimary)),
                   Switch(
                     value: true,
                     onChanged: (val) {
                        ScaffoldMessenger.of(context).showSnackBar(
-                         const SnackBar(content: Text('AI Predictive modeling toggled.')),
+                         const SnackBar(content: Text('Price forecasts are not available yet.')),
                        );
                     },
                     activeColor: AppColors.primary,

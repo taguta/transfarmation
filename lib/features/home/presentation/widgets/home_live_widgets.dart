@@ -14,6 +14,9 @@ import '../../../market_prices/domain/entities/commodity.dart';
 import '../../../market_prices/presentation/providers/market_price_providers.dart';
 import '../../../sync_ui/presentation/providers/sync_providers.dart';
 import '../../../weather/presentation/providers/weather_providers.dart';
+import '../../../../core/i18n/app_strings.dart';
+import '../../domain/today_items.dart';
+import '../providers/home_providers.dart';
 
 final _money = NumberFormat.currency(symbol: '\$', decimalDigits: 0);
 
@@ -26,8 +29,15 @@ class HomeStats extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final farm = ref.watch(farmSummaryProvider);
     final hectares = farm['totalHa'] as double?;
-    final owed = ref.watch(outstandingBalanceProvider);
-    final ledger = ref.watch(ledgerEntriesProvider).valueOrNull;
+    // The server's confirmed figures when nothing is waiting, otherwise this
+    // phone's own (which include changes made offline).
+    final figures = ref.watch(homeFiguresProvider).value;
+    final owed = figures?.owed ?? ref.watch(outstandingBalanceProvider);
+    final ledger = ref.watch(ledgerEntriesProvider).value;
+    final balance = figures != null
+        ? figures.balance
+        : (ledger == null || ledger.isEmpty ? null : LedgerSummary.of(ledger).balance);
+    final waiting = figures?.waiting ?? 0;
 
     return Row(
       children: [
@@ -49,10 +59,8 @@ class HomeStats extends ConsumerWidget {
         const SizedBox(width: AppSpacing.md),
         _StatCard(
           icon: Icons.menu_book_rounded,
-          label: 'Ledger Balance',
-          value: ledger == null || ledger.isEmpty
-              ? '—'
-              : _money.format(LedgerSummary.of(ledger).balance),
+          label: waiting > 0 ? 'Ledger ($waiting waiting)' : 'Ledger Balance',
+          value: balance == null ? '—' : _money.format(balance),
           color: AppColors.marketplace,
           onTap: () => context.push('/ledger'),
         ),
@@ -308,6 +316,84 @@ class _PriceTile extends StatelessWidget {
   }
 }
 
+// ── Today ────────────────────────────────────────────────────────────────────
+
+class HomeTodayCard extends ConsumerWidget {
+  const HomeTodayCard({super.key});
+
+  static IconData _icon(TodayKind k) => switch (k) {
+    TodayKind.weather => Icons.thunderstorm_rounded,
+    TodayKind.overdueTask => Icons.assignment_late_rounded,
+    TodayKind.task => Icons.task_alt_rounded,
+    TodayKind.season => Icons.agriculture_rounded,
+  };
+
+  static Color _color(TodayKind k) => switch (k) {
+    TodayKind.weather || TodayKind.overdueTask => AppColors.error,
+    TodayKind.task => AppColors.primary,
+    TodayKind.season => AppColors.harvestGold,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(todayItemsProvider).value ?? const <TodayItem>[];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: Palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: Palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr(ref, 'today.title'), style: AppTextStyles.h3.copyWith(color: Palette.textPrimary)),
+          const SizedBox(height: AppSpacing.sm),
+          if (items.isEmpty)
+            Text(
+              tr(ref, 'today.empty'),
+              style: AppTextStyles.bodySm.copyWith(color: Palette.textSecondary),
+            )
+          else
+            for (final item in items)
+              InkWell(
+                onTap: () => context.push(item.route),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(_icon(item.kind), size: 20, color: _color(item.kind)),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item.title,
+                                style: AppTextStyles.labelLg.copyWith(color: Palette.textPrimary)),
+                            Text(
+                                item.detailKey == null
+                                    ? item.detail
+                                    : tr(ref, item.detailKey!).replaceAll('{n}', '${item.count ?? ''}'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySm.copyWith(color: Palette.textSecondary)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Weather advisory ─────────────────────────────────────────────────────────
 
 class HomeAdvisoryCard extends ConsumerWidget {
@@ -315,7 +401,7 @@ class HomeAdvisoryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final alerts = ref.watch(weatherAlertsProvider).valueOrNull ?? const [];
+    final alerts = ref.watch(weatherAlertsProvider).value ?? const [];
     final alert = alerts.isEmpty ? null : alerts.first;
     final title = alert?.title ?? 'No weather alerts';
     final body = alert == null
@@ -366,7 +452,7 @@ class HomeSyncBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pending = ref.watch(syncItemsProvider).valueOrNull?.length ?? 0;
+    final pending = ref.watch(syncItemsProvider).value?.length ?? 0;
     final synced = pending == 0;
     final color = synced ? AppColors.success : AppColors.warning;
 

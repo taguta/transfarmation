@@ -177,6 +177,66 @@ class SyncScreen extends ConsumerWidget {
                     ),
                   );
                 }),
+                if (items.any((i) => i.needsAttention)) ...[
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text(
+                    'Needs your attention',
+                    style: AppTextStyles.h3.copyWith(color: Palette.textPrimary),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'These changes stopped trying to upload. Try again to send them, '
+                    'or discard to keep the cloud copy.',
+                    style: AppTextStyles.bodySm.copyWith(color: Palette.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  for (final item in items.where((i) => i.needsAttention))
+                    Container(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.type.replaceAll('_', ' ').toUpperCase(),
+                            style: AppTextStyles.labelLg.copyWith(color: Palette.textPrimary),
+                          ),
+                          if (item.lastError != null) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              item.lastError!,
+                              style: AppTextStyles.bodySm.copyWith(color: Palette.textSecondary),
+                            ),
+                          ],
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton(
+                                onPressed: () async {
+                                  await ref.read(syncServiceProvider).discard(item.id);
+                                  ref.invalidate(syncItemsProvider);
+                                },
+                                child: const Text('Discard'),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              FilledButton(
+                                onPressed: () async {
+                                  await ref.read(syncServiceProvider).retry(item.id, force: true);
+                                  ref.invalidate(syncItemsProvider);
+                                },
+                                child: const Text('Try again'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
                 const SizedBox(height: AppSpacing.xxxl),
               ],
             ),
@@ -193,8 +253,7 @@ class SyncScreen extends ConsumerWidget {
                         isRunning
                             ? null
                             : () async {
-                              ref.read(syncIsRunningProvider.notifier).state =
-                                  true;
+                              ref.read(syncIsRunningProvider.notifier).set(true);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text('Starting manual sync...'),
@@ -204,8 +263,7 @@ class SyncScreen extends ConsumerWidget {
                               await syncService.processQueue();
                               if (context.mounted) {
                                 ref.invalidate(syncItemsProvider);
-                                ref.read(syncIsRunningProvider.notifier).state =
-                                    false;
+                                ref.read(syncIsRunningProvider.notifier).set(false);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text('Sync completed!'),

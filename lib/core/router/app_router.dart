@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/data_sharing/presentation/screens/data_sharing_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/phone_sign_in_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/contracts/presentation/screens/contract_farming_screen.dart';
 import '../../features/diagnosis/presentation/screens/diagnosis_screen.dart';
@@ -71,13 +72,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Wait for auth to initialize
       if (authState.isLoading) return null;
 
-      final user = authState.valueOrNull;
+      final user = authState.value;
       final loc = state.matchedLocation;
 
       // Unprotected routes
       if (loc == '/' || loc == '/onboarding') return null;
 
-      final isAuthRoute = loc == '/login' || loc == '/register';
+      final isAuthRoute = loc == '/login' || loc == '/login/phone' || loc == '/register';
 
       // Security Guard: Prevent unauthenticated deep-linking
       if (user == null && !isAuthRoute) {
@@ -98,6 +99,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/login/phone', builder: (context, state) => const PhoneSignInScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),

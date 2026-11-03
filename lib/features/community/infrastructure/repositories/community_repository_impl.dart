@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/repositories/community_repository.dart';
 import '../datasource/local/community_sqlite.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class CommunityRepositoryImpl implements CommunityRepository {
   final CommunityLocalDataSource local;
@@ -18,10 +19,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
   @override
   Future<void> createPost(Post post) async {
     await local.savePost(post);
-    await db.insert('sync_queue', {
-      'id': post.id,
-      'type': 'forum_post',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: post.id, type: 'forum_post', payload: {
         'id': post.id,
         'author': post.author,
         'region': post.region,
@@ -31,8 +29,6 @@ class CommunityRepositoryImpl implements CommunityRepository {
         'tagsData': jsonEncode(post.tags),
         'isAlert': post.isAlert,
         'time': post.time.toIso8601String(),
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 }

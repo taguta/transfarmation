@@ -11,9 +11,15 @@ class CreditDeskRemoteDataSource {
   List<LoanApplication> _map(QuerySnapshot<Map<String, dynamic>> s) =>
       [for (final d in s.docs) LoanApplication.fromMap(d.id, d.data())];
 
-  /// Pending applications, oldest first.
+  /// Pending applications the farmers agreed to show to lenders, oldest first.
+  /// The shareWithLenders filter must stay: the rules refuse any query that
+  /// could return an application the farmer did not share.
   Stream<List<LoanApplication>> watchPending() {
-    return _loans.where('status', isEqualTo: 'pending').snapshots().map((s) {
+    return _loans
+        .where('status', isEqualTo: 'pending')
+        .where('shareWithLenders', isEqualTo: true)
+        .snapshots()
+        .map((s) {
       final list = _map(s);
       list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       return list;
@@ -22,7 +28,11 @@ class CreditDeskRemoteDataSource {
 
   /// Applications this lender has decided, newest first.
   Stream<List<LoanApplication>> watchDecidedBy(String lenderUid) {
-    return _loans.where('lenderId', isEqualTo: lenderUid).snapshots().map((s) {
+    return _loans
+        .where('lenderId', isEqualTo: lenderUid)
+        .where('shareWithLenders', isEqualTo: true)
+        .snapshots()
+        .map((s) {
       final list = _map(s);
       list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;

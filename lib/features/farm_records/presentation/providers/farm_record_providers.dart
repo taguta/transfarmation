@@ -3,6 +3,7 @@ import '../../domain/entities/farm.dart';
 
 import '../../../../core/providers/data_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../../core/providers/value_state.dart';
 
 // --- Farm list provider ---
 final farmListProvider = FutureProvider<List<Farm>>((ref) async {
@@ -12,7 +13,7 @@ final farmListProvider = FutureProvider<List<Farm>>((ref) async {
 });
 
 // --- Selected farm provider ---
-final selectedFarmIndexProvider = StateProvider<int>((ref) => 0);
+final selectedFarmIndexProvider = valueStateProvider<int>(0);
 
 // --- Farm summary stats ---
 final farmSummaryProvider = Provider<Map<String, dynamic>>((ref) {

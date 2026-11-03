@@ -30,6 +30,7 @@ class LocalDataCleaner {
     'bookings',
     'feasibility_plans',
     'ledger_entries',
+    'home_model',
     'data_shares',
     'weather_alerts',
     'sync_queue',

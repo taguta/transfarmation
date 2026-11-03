@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/iot_providers.dart';
@@ -14,38 +13,13 @@ class ScanSensorDialog extends ConsumerStatefulWidget {
 }
 
 class _ScanSensorDialogState extends ConsumerState<ScanSensorDialog> {
-  bool _isScanning = true;
+  final bool _isScanning = false;
   bool _isSaving = false;
   SensorNode? _discoveredNode;
 
-  @override
-  void initState() {
-    super.initState();
-    _simulateScan();
-  }
-
-  void _simulateScan() async {
-    await Future.delayed(const Duration(seconds: 3));
-    if (!mounted) return;
-    
-    final r = Random();
-    final types = ['Soil Moisture', 'Temperature', 'Water Flow'];
-    final selectedType = types[r.nextInt(types.length)];
-    
-    setState(() {
-      _isScanning = false;
-      _discoveredNode = SensorNode(
-        id: 'SN-${r.nextInt(900) + 100}X',
-        name: 'New Node - $selectedType',
-        type: selectedType,
-        status: 'online',
-        battery: 100,
-        currentValue: selectedType == 'Soil Moisture' ? '0%' : (selectedType == 'Temperature' ? '25°C' : '0 L/min'),
-        trend: 'stable',
-        lastUpdated: DateTime.now(),
-      );
-    });
-  }
+  // Bluetooth pairing is not built yet. This dialog used to invent a sensor
+  // with a random id and save it, which put fake devices in the farmer's
+  // records; it now says pairing is not available.
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +36,14 @@ class _ScanSensorDialogState extends ConsumerState<ScanSensorDialog> {
             const Center(child: CircularProgressIndicator()),
             const SizedBox(height: 16),
             const Center(child: Text('Scanning for Bluetooth devices in range...')),
-          ] else if (_discoveredNode != null) ...[
+          ] else if (_discoveredNode == null) ...[
+            const Center(
+              child: Text(
+                'Pairing sensors over Bluetooth is not available yet.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ] else ...[
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(

@@ -98,7 +98,7 @@ class _FeasibilityScreenState extends ConsumerState<FeasibilityScreen> {
 
   Future<void> _share(FeasibilityInputs inputs, FeasibilityResult result) async {
     try {
-      final name = ref.read(authStateProvider).valueOrNull?.displayName ?? '';
+      final name = ref.read(authStateProvider).value?.displayName ?? '';
       final bytes = await FeasibilityPdf.build(
         inputs: inputs,
         result: result,
@@ -137,7 +137,7 @@ class _FeasibilityScreenState extends ConsumerState<FeasibilityScreen> {
   Widget build(BuildContext context) {
     final inputs = _inputs();
     final result = FeasibilityCalculator.compute(inputs);
-    final plans = ref.watch(feasibilityPlansProvider).valueOrNull ?? const [];
+    final plans = ref.watch(feasibilityPlansProvider).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(

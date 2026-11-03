@@ -82,6 +82,16 @@ class AppPrefs {
     } catch (_) {}
   }
 
+  /// Forgets the workspaces the last person used, so the next person on a
+  /// shared phone starts as a farmer rather than inheriting them.
+  static Future<void> resetRoles() async {
+    try {
+      final box = await _box();
+      await box.put('roles', const ['Farmer']);
+      await box.put('role', 'Farmer');
+    } catch (_) {}
+  }
+
   /// Someone who has an account has already been through the introduction, so
   /// after signing out they should land on the login screen, not the intro.
   static Future<void> markOnboardingSeen() async {

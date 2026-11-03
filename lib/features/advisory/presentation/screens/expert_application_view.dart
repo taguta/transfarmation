@@ -126,7 +126,7 @@ class _FormState extends ConsumerState<_Form> {
 
   Future<void> _submit() async {
     if (!(_key.currentState?.validate() ?? false)) return;
-    final user = ref.read(authStateProvider).valueOrNull;
+    final user = ref.read(authStateProvider).value;
     if (user == null) return;
     setState(() => _sending = true);
     try {

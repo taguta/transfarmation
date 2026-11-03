@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/labor_models.dart';
 import '../datasource/local/labor_sqlite.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class LaborRepositoryImpl {
   final LaborLocalDataSource local;
@@ -15,34 +15,24 @@ class LaborRepositoryImpl {
 
   Future<void> saveWorker(Worker worker) async {
     await local.saveWorker(worker);
-    await db.insert('sync_queue', {
-      'id': worker.id,
-      'type': 'worker',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: worker.id, type: 'worker', payload: {
         'id': worker.id,
         'name': worker.name,
         'role': worker.role,
         'dailyWage': worker.dailyWage,
         'phone': worker.phone,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 
   Future<void> saveTask(FarmTask task) async {
     await local.saveTask(task);
-    await db.insert('sync_queue', {
-      'id': task.id,
-      'type': 'farm_task',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: task.id, type: 'farm_task', payload: {
         'id': task.id,
         'name': task.name,
         'assignedWorkerId': task.assignedWorkerId,
         'date': task.date.toIso8601String(),
         'status': task.status,
         'estimatedCost': task.estimatedCost,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 }

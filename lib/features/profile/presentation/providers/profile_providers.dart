@@ -11,7 +11,7 @@ final profileLocalDataSourceProvider = Provider<ProfileLocalDataSource>((ref) {
 });
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  final userId = ref.watch(authStateProvider).valueOrNull?.uid ?? 'guest';
+  final userId = ref.watch(authStateProvider).value?.uid ?? 'guest';
   return ProfileRepositoryImpl(
     local: ref.watch(profileLocalDataSourceProvider),
     db: ref.watch(databaseProvider),

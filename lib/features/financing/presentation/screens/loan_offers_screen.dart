@@ -92,6 +92,48 @@ class _OfferCard extends StatelessWidget {
 
   const _OfferCard({required this.offer});
 
+  void _showDetails(BuildContext context) {
+    final rows = <String, String>{
+      'Lender': offer.lenderName,
+      'Amount': '\$${offer.amount.toStringAsFixed(0)}',
+      'Interest': '${offer.interestRate.toStringAsFixed(1)}% a year',
+      'Repayment period': offer.repaymentPeriod,
+      'Monthly payment': '\$${offer.monthlyPayment.toStringAsFixed(2)}',
+      if ((offer.conditions ?? '').isNotEmpty) 'Conditions': offer.conditions!,
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final e in rows.entries)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 140, child: Text(e.key)),
+                      Expanded(child: Text(e.value, style: const TextStyle(fontWeight: FontWeight.w600))),
+                    ],
+                  ),
+                ),
+              if (offer.isSample)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text('This is a sample offer for illustration. It is not from a real lender.'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -222,11 +264,7 @@ class _OfferCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Details for \${offer.lenderName}')),
-                    );
-                  },
+                  onPressed: () => _showDetails(context),
                   child: const Text('Details'),
                 ),
               ),
@@ -234,12 +272,10 @@ class _OfferCard extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Accepted \${offer.lenderName} offer. Saved to local db & synced.')),
-                    );
-                  },
-                  child: const Text('Accept Offer'),
+                  // Taking up an offer starts an application that verified
+                  // lenders review; nothing is agreed until a lender approves.
+                  onPressed: offer.isSample ? null : () => context.push('/financing/apply'),
+                  child: const Text('Apply for this'),
                 ),
               ),
             ],

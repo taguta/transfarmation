@@ -23,9 +23,21 @@ flutter run -d chrome --dart-define=REQUIRE_AUTH=false   # browse without an acc
 flutter test
 ```
 
+## Testing
+
+```bash
+flutter test                      # app tests
+cd functions && npm test          # validators, cash arithmetic, and the command function on an in-memory Firestore
+cd functions && npm run test:emulator   # security rules and triggers on the Firestore emulator (needs Java and firebase-tools)
+```
+
 ## Structure
 
 Feature-first Clean Architecture: `lib/features/<feature>/{domain,infrastructure,presentation}`. The UI reads only from local SQLite; writes go to a sync queue that reaches Firestore when online. Cloud Functions are in `functions/`; Firestore rules are in `firestore.rules`.
+
+## Server commands (off by default)
+
+Money records (ledger, loan payments, savings) can be sent to a Cloud Function as commands, which validates and writes them. That needs the Firebase Blaze plan. While `kServerCommands` in `lib/core/sync/command_types.dart` is `false`, the phone writes those documents itself and `firestore.rules` is the only check. See `docs/feature_audit_report.md` for how to switch commands on.
 
 ## Before onboarding real farmers
 

@@ -49,7 +49,7 @@ class RepaymentDashboardScreen extends ConsumerWidget {
           }
 
           final loan = activeLoans.first;
-          final payments = ref.watch(loanPaymentsProvider(loan.id)).valueOrNull ?? const <LoanPayment>[];
+          final payments = ref.watch(loanPaymentsProvider(loan.id)).value ?? const <LoanPayment>[];
           final plan = RepaymentPlan.forLoan(loan, payments);
 
           final summaryColumn = Column(

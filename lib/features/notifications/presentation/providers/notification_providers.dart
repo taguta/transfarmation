@@ -14,13 +14,13 @@ class NotificationNotifier extends AsyncNotifier<List<AppNotification>> {
   Future<void> markAsRead(String id) async {
     final repo = ref.read(notificationRepositoryImplProvider);
     await repo.markAsRead(id);
-    ref.invalidateSelf();
+    if (ref.mounted) ref.invalidateSelf();
   }
 
   Future<void> markAllRead() async {
     final repo = ref.read(notificationRepositoryImplProvider);
     await repo.markAllRead();
-    ref.invalidateSelf();
+    if (ref.mounted) ref.invalidateSelf();
   }
 }
 

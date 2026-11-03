@@ -36,7 +36,7 @@ class StatementScreen extends ConsumerWidget {
         data: (list) {
           final s = FarmerStatement.build(
             entries: list,
-            loans: loans.valueOrNull ?? const [],
+            loans: loans.value ?? const [],
           );
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),

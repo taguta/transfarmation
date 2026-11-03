@@ -7,6 +7,11 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/entities/savings_group.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../../core/providers/data_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../providers/savings_providers.dart';
 
 class SavingsGroupScreen extends ConsumerWidget {
@@ -112,19 +117,9 @@ class SavingsGroupScreen extends ConsumerWidget {
               Row(
                 children: [
                   Text('My Groups', style: AppTextStyles.h3.copyWith(color: Palette.textPrimary)),
+                  // Groups are set up by an administrator for now; members
+                  // record their contributions on each group's card.
                   const Spacer(),
-                  FilledButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Create Group initiated. State will be managed locally first.')),
-                      );
-                    },
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Create'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
@@ -187,12 +182,12 @@ class _SummaryCard extends StatelessWidget {
   );
 }
 
-class _GroupCard extends StatelessWidget {
+class _GroupCard extends ConsumerWidget {
   final SavingsGroup group;
   const _GroupCard({required this.group});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Container(
@@ -304,15 +299,17 @@ class _GroupCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Contribution to \${group.name} recorded. Synced to remote.')),
-                  );
-                },
-                icon: const Icon(Icons.payments_rounded, size: 18),
-                label: const Text('Make Contribution'),
-              ),
+              child: (ref.watch(savingsMembershipProvider).value ?? const <String>{}).contains(group.id)
+                  ? OutlinedButton.icon(
+                      onPressed: () => _recordContribution(context, ref, group),
+                      icon: const Icon(Icons.payments_rounded, size: 18),
+                      label: const Text('Make Contribution'),
+                    )
+                  : FilledButton.icon(
+                      onPressed: () => _joinGroup(context, ref, group),
+                      icon: const Icon(Icons.group_add_rounded, size: 18),
+                      label: const Text('Join this group'),
+                    ),
             ),
           ],
         ),
@@ -381,5 +378,90 @@ class _TransactionsList extends ConsumerWidget {
         ),
       )).toList(),
     );
+  }
+}
+
+/// Records the member's own contribution. It is saved on the phone and synced;
+/// it counts towards the group total once the group's treasurer confirms it.
+Future<void> _recordContribution(BuildContext context, WidgetRef ref, SavingsGroup group) async {
+  final controller = TextEditingController(text: group.contributionAmount.toStringAsFixed(2));
+  final amount = await showDialog<double>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Contribution to ${group.name}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Amount paid (USD)', prefixText: '\$ '),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'This records a payment you have already made. '
+            'Transfarmation does not move money.',
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () {
+            final v = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+            if (v != null && v > 0) Navigator.pop(ctx, v);
+          },
+          child: const Text('Record'),
+        ),
+      ],
+    ),
+  );
+  if (amount == null) return;
+
+  final user = FirebaseAuth.instance.currentUser;
+  final txn = SavingsTransaction(
+    id: const Uuid().v4(),
+    groupId: group.id,
+    memberId: ref.read(activeFarmerIdProvider),
+    memberName: user?.displayName ?? 'Me',
+    type: 'contribution',
+    amount: amount,
+    date: DateTime.now(),
+    isConfirmed: false,
+  );
+  try {
+    await ref.read(savingsRepositoryImplProvider).recordTransaction(txn);
+    ref.invalidate(savingsTransactionsProvider);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('\$${amount.toStringAsFixed(2)} recorded for ${group.name}. '
+              'It will sync when you are online and count once the treasurer confirms it.'),
+        ),
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not record it: $e')));
+    }
+  }
+}
+
+/// Asks the server to enrol the farmer. Once it does, the button changes to
+/// "Make Contribution"; if it cannot, a notification says why.
+Future<void> _joinGroup(BuildContext context, WidgetRef ref, SavingsGroup group) async {
+  try {
+    await ref.read(savingsRepositoryImplProvider).joinGroup(group.id, ref.read(activeFarmerIdProvider));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Asked to join ${group.name}. This updates when you are online.')),
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not ask to join: $e')));
+    }
   }
 }

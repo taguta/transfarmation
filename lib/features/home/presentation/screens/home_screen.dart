@@ -16,7 +16,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final padding = context.pagePadding;
     final userState = ref.watch(authStateProvider);
-    final displayName = userState.valueOrNull?.displayName ?? 'New Farmer';
+    final displayName = userState.value?.displayName ?? 'New Farmer';
 
     return Scaffold(
       body: SafeArea(
@@ -55,6 +55,8 @@ class _DesktopLayout extends StatelessWidget {
                 _buildSyncBanner(),
                 const SizedBox(height: AppSpacing.xxl),
                 _buildQuickStats(),
+                const SizedBox(height: AppSpacing.xxl),
+                const HomeTodayCard(),
                 const SizedBox(height: AppSpacing.xxl),
                 Text(
                   'Quick Actions',
@@ -120,6 +122,8 @@ class _MobileTabletLayout extends StatelessWidget {
           _buildSyncBanner(),
           const SizedBox(height: AppSpacing.xxl),
           _buildQuickStats(),
+          const SizedBox(height: AppSpacing.xxl),
+          const HomeTodayCard(),
           const SizedBox(height: AppSpacing.xxl),
           Text(
             'Quick Actions',

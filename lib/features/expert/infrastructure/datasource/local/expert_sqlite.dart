@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../../domain/entities/expert_entity.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class ExpertLocalDataSource {
   final Database db;
@@ -64,11 +64,6 @@ class ExpertLocalDataSource {
 
     await db.insert('bookings', payload, conflictAlgorithm: ConflictAlgorithm.replace);
 
-    await db.insert('sync_queue', {
-      'id': id,
-      'type': 'booking',
-      'payload': jsonEncode(payload),
-      'retryCount': 0,
-    });
+    await SyncOutbox.add(db, id: id, type: 'booking', payload: payload);
   }
 }

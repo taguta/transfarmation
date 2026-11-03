@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/commodity.dart';
 import '../../../../core/providers/data_providers.dart';
+import '../../../../core/providers/value_state.dart';
 
 final commoditiesProvider = FutureProvider<List<Commodity>>((ref) {
   final repo = ref.watch(marketPriceRepositoryImplProvider);
@@ -8,7 +9,7 @@ final commoditiesProvider = FutureProvider<List<Commodity>>((ref) {
 });
 
 // --- Filtered by category ---
-final selectedCategoryProvider = StateProvider<String?>((ref) => null);
+final selectedCategoryProvider = valueStateProvider<String?>(null);
 
 final filteredCommoditiesProvider = FutureProvider<List<Commodity>>((ref) async {
   final all = await ref.watch(commoditiesProvider.future);

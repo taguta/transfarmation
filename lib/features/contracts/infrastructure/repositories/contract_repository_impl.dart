@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/farming_contract.dart';
 import '../../domain/repositories/contract_repository.dart';
 import '../datasource/local/contract_sqlite.dart';
 import '../datasource/remote/contract_firestore.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class ContractRepositoryImpl implements ContractRepository {
   final ContractLocalDataSource local;
@@ -19,15 +19,10 @@ class ContractRepositoryImpl implements ContractRepository {
 
   @override
   Future<void> applyToContract(String contractId, String farmerId) async {
-    await db.insert('sync_queue', {
-      'id': '${contractId}_$farmerId',
-      'type': 'contract_application',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: '${contractId}_$farmerId', type: 'contract_application', payload: {
         'contractId': contractId,
         'farmerId': farmerId,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 
   @override

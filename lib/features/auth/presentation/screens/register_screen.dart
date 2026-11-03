@@ -1,11 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../../core/data/data_store.dart';
 import '../../../../core/providers/data_providers.dart';
 import '../../../../core/utils/app_prefs.dart';
 import '../../../../core/utils/responsive.dart';
@@ -64,7 +62,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     // below finish. Using `ref` or the controllers afterwards would throw and
     // the profile and consent record would never be saved.
     final repo = ref.read(authRepositoryProvider);
-    final db = ref.read(databaseProvider);
+    final store = ref.read(dataStoreProvider);
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
     final email = _emailController.text.trim();
@@ -75,7 +73,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       await repo.register(email, password, name);
       await _saveProfile(
-        db,
+        store,
         name: name,
         phone: phone,
         role: role,
@@ -102,7 +100,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   /// Stores role and phone locally and queues them for sync, so they are not lost.
   Future<void> _saveProfile(
-    Database db, {
+    DataStore store, {
     required String name,
     required String phone,
     required String role,
@@ -112,10 +110,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     await AppPrefs.setRole(role);
-    await db.insert('sync_queue', {
-      'id': 'profile_$uid',
-      'type': 'user_profile',
-      'payload': jsonEncode({
+    await store.sendCommand('user_profile', {
         'id': uid,
         'userId': uid,
         'name': name,
@@ -126,9 +121,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         'consentVersion': _consentVersion,
         'consentAt': DateTime.now().toUtc().toIso8601String(),
         'updatedAt': DateTime.now().toIso8601String(),
-      }),
-      'retryCount': 0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }, id: 'profile_$uid');
   }
 
   String _errorMessage(String code) => switch (code) {

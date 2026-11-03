@@ -87,7 +87,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                         color: AppColors.harvestGold,
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Produce Aggregation: Pool harvests to meet commercial buyer limits.')),
+                            const SnackBar(content: Text('Pooling harvests with other farmers is not available yet.')),
                           );
                         },
                       ),
@@ -101,7 +101,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                         color: AppColors.secondary,
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Logistics Matching: Found 3 trucks within 10km.')),
+                            const SnackBar(content: Text('Transport matching is not available yet.')),
                           );
                         },
                       ),

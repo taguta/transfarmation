@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/farming_contract.dart';
 
 import '../../../../core/providers/data_providers.dart';
+import '../../../../core/providers/value_state.dart';
 
 final contractsProvider = FutureProvider<List<FarmingContract>>((ref) async {
   final repo = ref.watch(contractRepositoryImplProvider);
@@ -9,7 +10,7 @@ final contractsProvider = FutureProvider<List<FarmingContract>>((ref) async {
 });
 
 // --- Filter ---
-final contractFilterProvider = StateProvider<String>((ref) => 'all'); // all, open, applied, active
+final contractFilterProvider = valueStateProvider<String>('all'); // all, open, applied, active
 
 final filteredContractsProvider = FutureProvider<List<FarmingContract>>((ref) async {
   final all = await ref.watch(contractsProvider.future);

@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/cooperative.dart';
 import '../../domain/repositories/group_buying_repository.dart';
 import '../datasource/local/group_buying_sqlite.dart';
 import '../datasource/remote/group_buying_firestore.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class GroupBuyingRepositoryImpl implements GroupBuyingRepository {
   final GroupBuyingLocalDataSource local;
@@ -19,16 +19,11 @@ class GroupBuyingRepositoryImpl implements GroupBuyingRepository {
 
   @override
   Future<void> joinOrder(String orderId, String farmerId, int quantity) async {
-    await db.insert('sync_queue', {
-      'id': '${orderId}_$farmerId',
-      'type': 'group_order_join',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: '${orderId}_$farmerId', type: 'group_order_join', payload: {
         'orderId': orderId,
         'farmerId': farmerId,
         'quantity': quantity,
-      }),
-      'retryCount': 0,
-    });
+      });
   }
 
   @override

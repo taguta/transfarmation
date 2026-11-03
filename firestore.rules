@@ -57,28 +57,66 @@ service cloud.firestore {
 
     // ── Per-user data (owner field present in every document) ─
     // A loan application. The farmer creates it (always pending) and may edit
-    // it only while it is pending. A verified lender can read applications and
-    // may only record a decision on a pending one.
+    // it only while it is pending. A verified lender can read an application
+    // only when the farmer agreed to show it to lenders (shareWithLenders),
+    // and may only record a decision on a pending one.
     match /loans/{id} {
-      allow read: if ownsExisting('farmerId') || isVerifiedLender();
+      allow read: if ownsExisting('farmerId') ||
+        (isVerifiedLender() && resource.data.shareWithLenders == true);
       allow create: if createsOwned('farmerId') && request.resource.data.status == 'pending';
       allow update: if
         (ownsExisting('farmerId') && keepsOwner('farmerId') &&
           resource.data.status == 'pending' && request.resource.data.status == 'pending')
         ||
         (isVerifiedLender() && resource.data.status == 'pending' &&
+          resource.data.shareWithLenders == true &&
           request.resource.data.status in ['approved', 'rejected'] &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'lenderName', 'lenderId', 'decidedAt', 'decisionNote', 'updatedAt']));
       allow delete: if false;
     }
 
-    // A payment the farmer says they made on a loan. Append-only, so the
-    // record cannot be edited or removed afterwards. A verified lender can
-    // read it to reconcile against their own books.
+    // A payment the farmer says they made on a loan. The farmer writes it
+    // under their own id, on their own approved or disbursed loan, and it can
+    // never be edited or removed. A verified lender can read payments only on a
+    // loan that lender decided.
     match /loan_payments/{id} {
-      allow read: if ownsExisting('farmerId') || isVerifiedLender();
-      allow create: if createsOwned('farmerId') && request.resource.data.amount > 0;
+      allow read: if ownsExisting('farmerId') ||
+        (isVerifiedLender() &&
+          get(/databases/$(database)/documents/loans/$(resource.data.loanId)).data.get('lenderId', '') == request.auth.uid);
+      allow create: if createsOwned('farmerId') &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000 &&
+        request.resource.data.loanId is string &&
+        get(/databases/$(database)/documents/loans/$(request.resource.data.loanId)).data.farmerId == request.auth.uid &&
+        get(/databases/$(database)/documents/loans/$(request.resource.data.loanId)).data.status in ['approved', 'disbursed'];
+      allow update, delete: if false;
+    }
+
+    // The farmer's home summary (cash in, cash out, what is owed). Built and
+    // kept up to date by Cloud Functions; the phone only reads it.
+    match /users/{uid}/home/{docId} {
+      allow read: if isUser(uid);
+      allow write: if false;
+    }
+
+    // How a phone asks the server to change money records. It may only create
+    // a command; the processCommand function validates it, applies it and
+    // writes the result (status applied or rejected, with a reason) back.
+    // Commands are never edited or deleted by the phone, so a replay of the
+    // same command id is refused.
+    match /users/{uid}/commands/{cmdId} {
+      allow read: if isUser(uid);
+      allow create: if isUser(uid) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.type in
+          ['ledger.add', 'ledger.void', 'loan.payment', 'savings.contribution',
+           'savings.join', 'home.rebuild'] &&
+        request.resource.data.schemaVersion == 1 &&
+        request.resource.data.payload is map &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.keys().hasOnly(
+          ['type', 'payload', 'schemaVersion', 'deviceId', 'status', 'createdAt']);
       allow update, delete: if false;
     }
 
@@ -168,17 +206,32 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // A farmer's request to join a savings group. Create-only for now.
+    // A farmer's membership of a savings group: they add themselves, under
+    // the id <groupId>_<their uid>, to a group that exists.
     match /savings_group_members/{id} {
       allow read: if ownsExisting('farmerId');
-      allow create: if createsOwned('farmerId');
+      allow create: if createsOwned('farmerId') &&
+        request.resource.data.groupId is string &&
+        id == request.resource.data.groupId + '_' + request.auth.uid &&
+        exists(/databases/$(database)/documents/savings_groups/$(request.resource.data.groupId));
       allow update, delete: if false;
     }
 
+    // The farmer's ledger. A line is added once and later marked void once
+    // (only voidedAt changes); it is never edited or deleted, so its history
+    // holds.
     match /ledger_entries/{id} {
-      allow read, delete: if ownsExisting('farmerId');
-      allow create: if createsOwned('farmerId');
-      allow update: if ownsExisting('farmerId') && keepsOwner('farmerId');
+      allow read: if ownsExisting('farmerId');
+      allow create: if createsOwned('farmerId') &&
+        request.resource.data.type in ['income', 'expense'] &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000 &&
+        request.resource.data.get('voidedAt', null) == null;
+      allow update: if ownsExisting('farmerId') &&
+        resource.data.get('voidedAt', null) == null &&
+        request.resource.data.voidedAt != null &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt', 'updatedAt']);
+      allow delete: if false;
     }
 
     match /farms/{farmId} {
@@ -192,9 +245,18 @@ service cloud.firestore {
       }
     }
 
+    // A member's contribution. Only a member of that group can record one, only
+    // as a contribution, and never already confirmed: a treasurer or admin
+    // confirms it later with the Admin SDK.
     match /savings_transactions/{id} {
       allow read: if ownsExisting('memberId');
-      allow create: if createsOwned('memberId');
+      allow create: if createsOwned('memberId') &&
+        request.resource.data.type == 'contribution' &&
+        request.resource.data.isConfirmed == false &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 && request.resource.data.amount <= 100000 &&
+        request.resource.data.groupId is string &&
+        exists(/databases/$(database)/documents/savings_group_members/$(request.resource.data.groupId + '_' + request.auth.uid));
       allow update, delete: if false;
     }
 
@@ -204,7 +266,9 @@ service cloud.firestore {
       allow write: if false; // quantities are maintained by Cloud Functions
       match /participants/{farmerId} {
         allow read: if isUser(farmerId);
-        allow create, update: if isUser(farmerId);
+        allow create, update: if isUser(farmerId) &&
+          request.resource.data.quantity is int &&
+          request.resource.data.quantity >= 1 && request.resource.data.quantity <= 1000;
         allow delete: if false;
       }
     }
@@ -221,7 +285,9 @@ service cloud.firestore {
     // ── Marketplace ──────────────────────────────────────────
     match /marketplace_products/{id} {
       allow read: if true;
-      allow create: if createsOwned('sellerId');
+      allow create: if createsOwned('sellerId') &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 200 &&
+        request.resource.data.price is number && request.resource.data.price >= 0;
       allow update: if ownsExisting('sellerId') && keepsOwner('sellerId');
       allow delete: if ownsExisting('sellerId');
     }
@@ -241,7 +307,7 @@ service cloud.firestore {
     match /experts/{id}           { allow read: if true; allow write: if false; }
     match /app_services/{id}      { allow read: if true; allow write: if false; }
     match /cooperatives/{id}      { allow read: if signedIn(); allow write: if false; }
-    match /savings_groups/{id}    { allow read: if signedIn(); allow create: if signedIn(); allow update, delete: if false; }
+    match /savings_groups/{id}    { allow read: if signedIn(); allow create: if isAdmin(); allow update, delete: if false; }
 
     // ── Farmer-owned data ────────────────────────────────────
     // The sync service stamps farmerId on each of these, so they follow the
@@ -266,9 +332,21 @@ service cloud.firestore {
     match /iot_devices/{id}      { allow read, write: if false; }
     match /traceability_logs/{id} { allow read, write: if false; }
 
-    // Community content: anyone can read, signed-in users can post, no edits.
-    match /forum_posts/{id}     { allow read: if true; allow create: if signedIn(); allow update, delete: if false; }
-    match /community_posts/{id} { allow read: if true; allow create: if signedIn(); allow update, delete: if false; }
+    // Community content: anyone can read; a signed-in user posts under their
+    // own uid, with bounded sizes; no edits. A post marked as an alert is only
+    // pushed to the region when its author is a verified expert (see the
+    // notifyOnCommunityAlert function).
+    function isValidPost() {
+      let d = request.resource.data;
+      return createsOwned('authorId') &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 200 &&
+        d.content is string && d.content.size() <= 5000;
+    }
+    match /forum_posts/{id}     { allow read: if true; allow create: if isValidPost(); allow update, delete: if false; }
+    match /community_posts/{id} { allow read: if true; allow create: if isValidPost(); allow update, delete: if false; }
+
+    // Idempotency markers written by Cloud Functions only.
+    match /processed_events/{id} { allow read, write: if false; }
 
     // Everything else is denied.
   }

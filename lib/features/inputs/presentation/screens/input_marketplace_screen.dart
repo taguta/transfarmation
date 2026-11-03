@@ -103,7 +103,7 @@ class _InputMarketplaceScreenState
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // AI Suggestion Banner
+            // Buying tip (fixed advice, not a personalised recommendation)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Container(
@@ -115,14 +115,14 @@ class _InputMarketplaceScreenState
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, color: AppColors.accent),
+                    const Icon(Icons.verified_user_rounded, color: AppColors.accent),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('AI Suggestion', style: AppTextStyles.labelMd.copyWith(color: AppColors.accent)),
-                          Text('Based on recent rains & your soil PH, we recommend Top Dressing Urea next week.', style: AppTextStyles.caption.copyWith(color: Palette.textPrimary)),
+                          Text('Buying tip', style: AppTextStyles.labelMd.copyWith(color: AppColors.accent)),
+                          Text('Buy only registered seed and agrochemicals, and check the batch number and expiry date on the label.', style: AppTextStyles.caption.copyWith(color: Palette.textPrimary)),
                         ],
                       ),
                     ),
@@ -141,7 +141,7 @@ class _InputMarketplaceScreenState
                     child: OutlinedButton.icon(
                       onPressed: () {
                          ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Camera opened: AR Plot Measurement / Seed Calculator initiated.')),
+                           const SnackBar(content: Text('Plot measurement is not available yet.')),
                          );
                       },
                       icon: const Icon(Icons.view_in_ar_rounded, size: 18),
@@ -153,7 +153,7 @@ class _InputMarketplaceScreenState
                     child: OutlinedButton.icon(
                       onPressed: () {
                          ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('High-speed camera scanner: Checking anti-counterfeit QR code...')),
+                           const SnackBar(content: Text('Product verification scanning is not available yet.')),
                          );
                       },
                       icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),

@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../domain/entities/loan.dart';
 import '../../domain/repositories/loan_repository.dart';
 import '../datasource/local/loan_sqlite.dart';
 import '../datasource/remote/loan_firestore.dart';
+import 'package:transfarmation/core/data/sync_outbox.dart';
 
 class LoanRepositoryImpl implements LoanRepository {
   final LoanLocalDataSource local;
@@ -15,10 +15,7 @@ class LoanRepositoryImpl implements LoanRepository {
   @override
   Future<void> applyLoan(Loan loan) async {
     await local.saveLoan(loan);
-    await db.insert('sync_queue', {
-      'id': loan.id,
-      'type': 'loan',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: loan.id, type: 'loan', payload: {
         'id': loan.id,
         'farmerId': loan.farmerId,
         'amount': loan.amount,
@@ -32,9 +29,10 @@ class LoanRepositoryImpl implements LoanRepository {
         'purpose': loan.purpose,
         'repaymentPeriod': loan.repaymentPeriod,
         'planSummary': loan.planSummary,
-      }),
-      'retryCount': 0
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+        // Applying is asking verified lenders for an offer; the review step
+        // tells the farmer lenders will see the application.
+        'shareWithLenders': true,
+      });
   }
 
   @override
@@ -45,19 +43,14 @@ class LoanRepositoryImpl implements LoanRepository {
   @override
   Future<void> recordPayment(LoanPayment p) async {
     await local.savePayment(p);
-    await db.insert('sync_queue', {
-      'id': p.id,
-      'type': 'loan_payment',
-      'payload': jsonEncode({
+    await SyncOutbox.add(db, id: p.id, type: 'loan_payment', payload: {
         'id': p.id,
         'loanId': p.loanId,
         'farmerId': p.farmerId,
         'amount': p.amount,
         'date': p.date.toIso8601String(),
         'method': p.method,
-      }),
-      'retryCount': 0
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      });
   }
 
   @override

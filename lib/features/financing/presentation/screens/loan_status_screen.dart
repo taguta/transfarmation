@@ -56,9 +56,9 @@ class _LoanStatusScreenState extends ConsumerState<LoanStatusScreen> {
     );
     if (recipient == null) return;
     try {
-      final loans = ref.read(loanProvider).valueOrNull ?? const <Loan>[];
+      final loans = ref.read(loanProvider).value ?? const <Loan>[];
       final entries = await ref.read(ledgerEntriesProvider.future);
-      final name = ref.read(authStateProvider).valueOrNull?.displayName ?? '';
+      final name = ref.read(authStateProvider).value?.displayName ?? '';
       final bytes = await LoanFilePdf.build(
         loan: loan,
         statement: FarmerStatement.build(entries: entries, loans: loans),
@@ -77,7 +77,7 @@ class _LoanStatusScreenState extends ConsumerState<LoanStatusScreen> {
   @override
   Widget build(BuildContext context) {
     final loansAsync = ref.watch(loanProvider);
-    final all = loansAsync.valueOrNull ?? const <Loan>[];
+    final all = loansAsync.value ?? const <Loan>[];
     final shown = all.where((l) => _matches(_filter, l)).toList();
 
     return Scaffold(

@@ -39,7 +39,7 @@ class NotificationsScreen extends ConsumerWidget {
             tooltip: 'Notification Preferences',
             onPressed: () {
                ScaffoldMessenger.of(context).showSnackBar(
-                 const SnackBar(content: Text('Preference Center: Toggle Market, Weather & Community alerts')),
+                 const SnackBar(content: Text('Notification settings are not available yet.')),
                );
             },
           ),

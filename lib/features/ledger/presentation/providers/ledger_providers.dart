@@ -9,6 +9,8 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
 });
 
 final ledgerEntriesProvider = FutureProvider<List<LedgerEntry>>((ref) {
+  // Lines restored from the cloud on a new phone arrive through a sync pull.
+  ref.watch(syncTickProvider);
   final farmerId = ref.watch(activeFarmerIdProvider);
   return ref.watch(ledgerRepositoryProvider).getEntries(farmerId: farmerId);
 });

@@ -57,6 +57,8 @@ import '../../features/weather/infrastructure/repositories/weather_repository_im
 import '../../features/notifications/infrastructure/datasource/local/notification_sqlite.dart';
 import '../../features/notifications/infrastructure/datasource/remote/notification_firestore.dart';
 import '../../features/notifications/infrastructure/repositories/notification_repository_impl.dart';
+import 'value_state.dart';
+import '../data/data_store.dart';
 
 // ── Core infrastructure providers ──────────────────────────
 
@@ -104,6 +106,14 @@ final loanRepositoryImplProvider = Provider<LoanRepositoryImpl>((ref) {
   );
 });
 
+// ── Data store (what screens use to send changes) ───────────
+
+/// Screens send changes through this, never through SQLite or Firestore.
+/// Today it queues them locally for SyncService; see DataStore.
+final dataStoreProvider = Provider<DataStore>((ref) {
+  return LocalDataStore(ref.watch(databaseProvider));
+});
+
 // ── Sync service ────────────────────────────────────────────
 
 final syncServiceProvider = Provider<SyncService>((ref) {
@@ -116,13 +126,13 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 
 /// Bumped each time the cloud has been pulled into the local database.
 /// Providers that read synced data watch it so they reload.
-final syncTickProvider = StateProvider<int>((ref) => 0);
+final syncTickProvider = valueStateProvider<int>(0);
 
 final firestoreListenerProvider = Provider<FirestoreListener>((ref) {
   final listener = FirestoreListener(
     ref.watch(firestoreProvider),
     ref.watch(databaseProvider),
-    onPulled: () => ref.read(syncTickProvider.notifier).state++,
+    onPulled: () => ref.read(syncTickProvider.notifier).modify((n) => n + 1),
   );
   ref.onDispose(listener.dispose);
   return listener;

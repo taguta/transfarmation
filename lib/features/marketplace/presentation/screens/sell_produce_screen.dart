@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,7 +7,9 @@ import '../../../../theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../core/providers/data_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../domain/entities/product.dart';
+import '../providers/marketplace_providers.dart';
 
 class SellProduceScreen extends ConsumerStatefulWidget {
   const SellProduceScreen({super.key});
@@ -400,8 +401,6 @@ class _SellProduceScreenState extends ConsumerState<SellProduceScreen> {
     setState(() => _isConnecting = true);
 
     try {
-      final db = ref.read(databaseProvider);
-      
       final listingData = {
         'id': const Uuid().v4(),
         'produceName': _produceName,
@@ -410,19 +409,32 @@ class _SellProduceScreenState extends ConsumerState<SellProduceScreen> {
         'pricePerUnit': _pricePerUnit,
         'location': _location,
         'timestamp': DateTime.now().toIso8601String(),
-        'isSynced': 0,
       };
 
-      await db.insert('marketplace_listings', listingData);
+      await ref.read(marketplaceRepositoryProvider).recordListing(listingData);
 
-      // Append to the offline-first sync queue
-      await db.insert('sync_queue', {
-        'id': const Uuid().v4(),
-        'type': 'marketplace_listing',
-        'payload': jsonEncode(listingData),
-        'createdAt': DateTime.now().toIso8601String(),
-        'retryCount': 0,
-      });
+      // Publish it to the marketplace buyers browse. Signed-out (guest) use
+      // keeps the listing on this phone only.
+      final sellerId = ref.read(currentFarmerIdProvider);
+      if (sellerId != null) {
+        final details = [
+          '${_quantity.toStringAsFixed(_quantity % 1 == 0 ? 0 : 1)} $_unit',
+          if (_variety.isNotEmpty) _variety,
+          _quality,
+          'at $_location',
+          if (_deliveryAvailable) 'delivery available',
+          if (_negotiable) 'price negotiable',
+        ].join(' · ');
+        await ref.read(marketplaceRepositoryProvider).listProduct(Product(
+          id: listingData['id'] as String,
+          sellerId: sellerId,
+          title: _produceName,
+          description: (_description ?? '').trim().isEmpty ? details : '$details\n${_description!.trim()}',
+          price: _pricePerUnit,
+          category: _category,
+          postedAt: DateTime.now(),
+        ));
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

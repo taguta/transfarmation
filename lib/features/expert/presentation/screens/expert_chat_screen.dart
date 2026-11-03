@@ -159,7 +159,7 @@ class _ExpertChatScreenState extends State<ExpertChatScreen> {
           IconButton(
             icon: const Icon(Icons.call_outlined),
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Calling Dr. Chipo...')),
+              const SnackBar(content: Text('Voice calls are not available yet. Send a message instead.')),
             ),
           ),
           IconButton(

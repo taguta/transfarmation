@@ -32,6 +32,13 @@ class AppStrings {
         'This is built from the entries in your Farm Ledger and your loans. '
         'Add every sale and cost so the numbers match your real position.',
     'statement.openLedger': 'Open Farm Ledger',
+    'today.title': 'Today',
+    'today.empty':
+        'Nothing needs your attention today. Add the crops you grow to see what is due each month.',
+    'today.overdue.one': 'Overdue by 1 day',
+    'today.overdue.many': 'Overdue by {n} days',
+    'today.dueToday': 'Due today',
+    'today.inProgress': 'In progress',
   };
 
   /// To be filled in by reviewed native-speaker translations. Same keys as [en].
@@ -53,6 +60,7 @@ class AppLanguageNotifier extends Notifier<AppLanguage> {
   @override
   AppLanguage build() {
     AppPrefs.language.then((code) {
+      if (!ref.mounted) return;
       final l = AppLanguage.values.where((x) => x.name == code).firstOrNull;
       if (l != null && AppStrings.isAvailable(l) && l != state) state = l;
     });

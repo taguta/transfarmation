@@ -112,7 +112,7 @@ class AppShell extends ConsumerWidget {
     ref.watch(proactiveAlertsProvider);
 
     final syncQueue = ref.watch(syncItemsProvider);
-    final pendingCount = syncQueue.valueOrNull?.length ?? 0;
+    final pendingCount = syncQueue.value?.length ?? 0;
 
     final topBar = _TopBar(
       title: _titleFor(location, currentIndex),

@@ -1,10 +1,8 @@
-import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/account/sign_out.dart';
 import '../../../../core/i18n/app_strings.dart';
@@ -28,18 +26,18 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     final userState = ref.watch(authStateProvider);
-    final user = userState.valueOrNull ?? FirebaseAuth.instance.currentUser;
+    final user = userState.value ?? FirebaseAuth.instance.currentUser;
     final displayName = user?.displayName ?? 'New Farmer';
     final initials = displayName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join().toUpperCase();
     final email = user?.email ?? 'Farmer · Mashonaland East';
     final farmState = ref.watch(farmProvider);
     // Same sources the Home screen uses, so the two never disagree.
     final recordedHa = ref.watch(farmSummaryProvider)['totalHa'] as double?;
-    final profileHa = farmState.valueOrNull?.sizeHectares ?? 0;
+    final profileHa = farmState.value?.sizeHectares ?? 0;
     final hectares = (recordedHa != null && recordedHa > 0) ? recordedHa : profileHa;
     final farmSize = hectares == 0 ? '-' : hectares.toStringAsFixed(hectares % 1 == 0 ? 0 : 1);
-    final loanCount = ref.watch(loanProvider).valueOrNull?.length ?? 0;
-    final planCount = ref.watch(feasibilityPlansProvider).valueOrNull?.length ?? 0;
+    final loanCount = ref.watch(loanProvider).value?.length ?? 0;
+    final planCount = ref.watch(feasibilityPlansProvider).value?.length ?? 0;
 
     return Scaffold(
       body: SafeArea(
@@ -193,7 +191,7 @@ class ProfileScreen extends ConsumerWidget {
                 title: 'Farm Details',
                 onTap: () {
                   final sizeController = TextEditingController(text: farmSize);
-                  final farmNameController = TextEditingController(text: farmState.valueOrNull?.name ?? 'My Farm');
+                  final farmNameController = TextEditingController(text: farmState.value?.name ?? 'My Farm');
                   showModalBottomSheet(
                     context: context,
                     builder: (ctx) => Container(
@@ -254,7 +252,7 @@ class ProfileScreen extends ConsumerWidget {
                 },
               ),
 
-              if (ref.watch(isAdminProvider).valueOrNull == true) ...[
+              if (ref.watch(isAdminProvider).value == true) ...[
                 const SizedBox(height: AppSpacing.xl),
                 _SectionHeader(title: 'Administration'),
                 _SettingsTile(
@@ -339,7 +337,7 @@ class ProfileScreen extends ConsumerWidget {
                       child: Consumer(
                         builder: (ctx, ref, _) {
                           final settingsAsync = ref.watch(profileSettingsProvider);
-                          final settings = settingsAsync.valueOrNull ?? const ProfileSettings();
+                          final settings = settingsAsync.value ?? const ProfileSettings();
                           return Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -464,17 +462,12 @@ Future<void> _requestDeletion(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (confirmed != true) return;
-  await ref.read(databaseProvider).insert('sync_queue', {
-    'id': 'deletion_$uid',
-    'type': 'data_deletion_request',
-    'payload': jsonEncode({
+  await ref.read(dataStoreProvider).sendCommand('data_deletion_request', {
       'id': 'deletion_$uid',
       'userId': uid,
       'requestedAt': DateTime.now().toIso8601String(),
       'status': 'requested',
-    }),
-    'retryCount': 0,
-  }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }, id: 'deletion_$uid');
   messenger.showSnackBar(
     const SnackBar(content: Text('Request saved. It will be sent when you are online.')),
   );

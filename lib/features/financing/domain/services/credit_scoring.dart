@@ -1,9 +1,10 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 /// Rule-based credit scoring engine — Phase 1 (per spec section 6).
 ///
 /// Score range: 0–100.
-/// Factors: farm size, crop type, historical repayment, input usage, farming type.
+/// Factors: farm size, crop type, farming type, historical repayment and
+/// repaid volume. Input usage is not scored yet. The Credit Desk shows the
+/// result only as an indicative score built from the farmer's own answers;
+/// validate the method with a lender before presenting it as more.
 class CreditScore {
   final int score;
   final String grade;
@@ -103,15 +104,3 @@ class CreditScore {
     return CreditScore(score: total, grade: grade, breakdown: breakdown);
   }
 }
-
-/// Provides the current farmer's credit score.
-final creditScoreProvider = Provider<CreditScore>((ref) {
-  return CreditScore.calculate(
-    farmSize: 12,
-    cropType: 'Maize',
-    farmingType: 'Rainfed',
-    loansCompleted: 1,
-    loansDefaulted: 0,
-    totalRepaid: 800,
-  );
-});
