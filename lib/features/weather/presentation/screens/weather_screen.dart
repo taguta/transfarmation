@@ -40,6 +40,8 @@ class WeatherScreen extends ConsumerWidget {
               const SizedBox(height: 2),
               Text('Forecasts, alerts & farming calendar',
                   style: AppTextStyles.bodyMd.copyWith(color: Palette.textSecondary)),
+              const SizedBox(height: AppSpacing.sm),
+              _RegionNote(region: ref.watch(weatherRegionProvider)),
 
               // Alerts
               if (alerts.isNotEmpty) ...[
@@ -48,54 +50,6 @@ class WeatherScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 ResponsiveWrap(minItemWidth: 420, children: [for (final a in alerts) _AlertCard(alert: a)]),
               ],
-
-              // Agronomic Indices & Disease Risk Matrix
-              const SizedBox(height: AppSpacing.xxl),
-              Text('Agronomic Analytics', style: AppTextStyles.h3.copyWith(color: Palette.textPrimary)),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: Palette.accentSurface,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.thermostat_auto_rounded, color: AppColors.accent),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text('145 GDD', style: AppTextStyles.h3.copyWith(color: AppColors.accent)),
-                          Text('Growing Degree Days', style: AppTextStyles.caption.copyWith(color: Palette.textSecondary)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: AppColors.error.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.bug_report_rounded, color: AppColors.error),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text('80% Risk', style: AppTextStyles.h3.copyWith(color: AppColors.error)),
-                          Text('Maize Blight (High Humid)', style: AppTextStyles.caption.copyWith(color: Palette.textSecondary)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
 
               // 7-day forecast
               const SizedBox(height: AppSpacing.xxl),
@@ -365,5 +319,23 @@ class _ActivityCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Says which province the weather is for, or how to get weather for the farm.
+class _RegionNote extends StatelessWidget {
+  final AsyncValue<String?> region;
+  const _RegionNote({required this.region});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = region.value;
+    final text = region.isLoading
+        ? ''
+        : name != null
+            ? 'Weather for $name, where your farm is.'
+            : 'Add your farm location to see weather for your area: My Farm, Add farm, then Use my location.';
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Text(text, style: AppTextStyles.bodySm.copyWith(color: Palette.textTertiary));
   }
 }

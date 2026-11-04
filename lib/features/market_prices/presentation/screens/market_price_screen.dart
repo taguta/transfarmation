@@ -82,51 +82,6 @@ class MarketPriceScreen extends ConsumerWidget {
 
               const SizedBox(height: AppSpacing.xxl),
 
-              // Heatmaps & Alert Settings
-              Row(
-                children: [
-                   Expanded(
-                     child: FilledButton.tonalIcon(
-                       onPressed: () {
-                         ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('The price map is not available yet.')),
-                         );
-                       },
-                       icon: const Icon(Icons.map_rounded, size: 18),
-                       label: const Text('View Heatmap'),
-                     ),
-                   ),
-                   const SizedBox(width: AppSpacing.md),
-                   Expanded(
-                     child: FilledButton.tonalIcon(
-                       onPressed: () {
-                         ScaffoldMessenger.of(context).showSnackBar(
-                           const SnackBar(content: Text('Price alerts are not available yet.')),
-                         );
-                       },
-                       icon: const Icon(Icons.notifications_active_rounded, size: 18),
-                       label: const Text('Price Alerts'),
-                     ),
-                   ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Price forecasts (coming soon)', style: AppTextStyles.labelMd.copyWith(color: Palette.textPrimary)),
-                  Switch(
-                    value: true,
-                    onChanged: (val) {
-                       ScaffoldMessenger.of(context).showSnackBar(
-                         const SnackBar(content: Text('Price forecasts are not available yet.')),
-                       );
-                    },
-                    activeColor: AppColors.primary,
-                  ),
-                ],
-              ),
-
               const SizedBox(height: AppSpacing.xxl),
 
               // Price cards

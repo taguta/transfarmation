@@ -1,17 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/weather.dart';
+import '../../../../core/geo/zimbabwe_provinces.dart';
 import '../../../../core/providers/data_providers.dart';
+import '../../../farm_records/presentation/providers/farm_record_providers.dart';
 
 // ─── Weather Alerts ─────────────────────────────────
+/// The province the farmer's own farm is in, from the farm's saved GPS position.
+/// Null until a farm has a location, so weather is never shown for a place the
+/// farmer did not choose.
+final weatherRegionProvider = FutureProvider<String?>((ref) async {
+  final farms = await ref.watch(farmListProvider.future);
+  for (final f in farms) {
+    final lat = f.latitude, lon = f.longitude;
+    if (lat != null && lon != null) {
+      final province = ZimbabweProvinces.nearest(lat, lon);
+      if (province != null) return province;
+    }
+  }
+  return null;
+});
+
 final weatherAlertsProvider = FutureProvider<List<WeatherAlert>>((ref) async {
+  final region = await ref.watch(weatherRegionProvider.future);
+  if (region == null) return const [];
   final repo = ref.watch(weatherRepositoryImplProvider);
-  return repo.getAlerts('Mashonaland East');
+  return repo.getAlerts(region);
 });
 
 // ─── 7-Day Forecast ──────────────────────────────────
 final weeklyForecastProvider = FutureProvider<List<WeatherForecast>>((ref) async {
+  final region = await ref.watch(weatherRegionProvider.future);
+  if (region == null) return const [];
   final repo = ref.watch(weatherRepositoryImplProvider);
-  return repo.getForecast('Mashonaland East');
+  return repo.getForecast(region);
 });
 
 // ─── Seasonal Calendar ───────────────────────────────
@@ -29,6 +50,17 @@ final seasonalCalendarProvider = Provider<List<SeasonalActivity>>((ref) {
     SeasonalActivity(id: 'sc-010', crop: 'Tobacco', activity: 'Seedbed', description: 'Prepare and fumigate seedbeds. Sow seed on sterilized beds.', monthStart: 7, monthEnd: 8, regions: ['I', 'II'], priority: 'critical'),
     SeasonalActivity(id: 'sc-011', crop: 'Tobacco', activity: 'Transplanting', description: 'Transplant seedlings at 8-10cm height. Apply basal fertilizer.', monthStart: 9, monthEnd: 11, regions: ['I', 'II'], priority: 'critical'),
     SeasonalActivity(id: 'sc-012', crop: 'Tobacco', activity: 'Curing & Sale', description: 'Sequential reaping and curing. Prepare bales for sale at auction floors.', monthStart: 1, monthEnd: 5, regions: ['I', 'II'], priority: 'critical'),
+    // Added from the Principal's brief (topping, priming, grading). Draft content: have an
+    // AGRITEX officer or agronomist review the timings and wording before pilot use.
+    SeasonalActivity(id: 'sc-013', crop: 'Tobacco', activity: 'Topping & Suckering', description: 'Top plants when about half show flower buttons, then keep suckers under control. Confirm timing with your extension officer.', monthStart: 12, monthEnd: 2, regions: ['I', 'II'], priority: 'critical'),
+    SeasonalActivity(id: 'sc-014', crop: 'Tobacco', activity: 'Reaping (Priming)', description: 'Reap ripe leaves in stages from the bottom of the plant. Cure each batch before the next is reaped.', monthStart: 1, monthEnd: 3, regions: ['I', 'II'], priority: 'critical'),
+    SeasonalActivity(id: 'sc-015', crop: 'Tobacco', activity: 'Grading & Baling', description: 'Grade cured leaf by quality, tie into bundles and prepare bales for the auction floor or your contractor.', monthStart: 3, monthEnd: 4, regions: ['I', 'II'], priority: 'critical'),
+
+    // ─── Tomatoes (cool-season crop). Draft content: have an agronomist review the timings. ───
+    SeasonalActivity(id: 'sc-050', crop: 'Tomatoes', activity: 'Nursery', description: 'Raise seedlings in a clean nursery bed or trays. Harden them before transplanting.', monthStart: 2, monthEnd: 3, regions: ['I', 'II', 'III'], priority: 'critical'),
+    SeasonalActivity(id: 'sc-051', crop: 'Tomatoes', activity: 'Transplanting', description: 'Transplant sturdy seedlings onto well-prepared beds and water straight away. Plan stakes or trellis.', monthStart: 3, monthEnd: 4, regions: ['I', 'II', 'III'], priority: 'critical'),
+    SeasonalActivity(id: 'sc-052', crop: 'Tomatoes', activity: 'Flowering & Fruit Set', description: 'Water evenly. Scout weekly for blight and bollworm and remove badly diseased leaves.', monthStart: 5, monthEnd: 6, regions: ['I', 'II', 'III'], priority: 'recommended'),
+    SeasonalActivity(id: 'sc-053', crop: 'Tomatoes', activity: 'Harvesting', description: 'Pick as fruit colours. Handle gently, grade by size and keep shaded and cool until sale.', monthStart: 6, monthEnd: 9, regions: ['I', 'II', 'III'], priority: 'critical'),
 
     // ─── Soya Beans ───
     SeasonalActivity(id: 'sc-020', crop: 'Soya Beans', activity: 'Planting', description: 'Plant November-mid December. Inoculate seed with Rhizobium. Apply basal fertilizer.', monthStart: 11, monthEnd: 12, regions: ['II', 'III'], priority: 'critical'),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:intl/intl.dart';
 
 
@@ -43,7 +42,7 @@ class _TraceabilityScreenState extends ConsumerState<TraceabilityScreen> {
                 ],
               ),
               const SizedBox(height: 2),
-              Text('Generate verifiable QR codes for your farm produce',
+              Text('Keep a record of each harvested batch',
                   style: AppTextStyles.bodyMd.copyWith(color: Palette.textSecondary)),
                   
               const SizedBox(height: AppSpacing.xxl),
@@ -78,24 +77,16 @@ class _TraceabilityScreenState extends ConsumerState<TraceabilityScreen> {
                     ),
                     child: Column(
                       children: [
-                        Text('Scan to verify origin', style: AppTextStyles.labelMd.copyWith(color: Palette.textSecondary)),
-                        const SizedBox(height: AppSpacing.lg),
-                        QrImageView(
-                          data: 'https://transfarmation.app/verify/${selectedBatch!.id}',
-                          version: QrVersions.auto,
-                          size: 240.0,
-                          backgroundColor: Colors.white,
-                          eyeStyle: const QrEyeStyle(
-                            eyeShape: QrEyeShape.square,
-                            color: AppColors.primary,
-                          ),
-                          dataModuleStyle: QrDataModuleStyle(
-                            dataModuleShape: QrDataModuleShape.square,
-                            color: Palette.textPrimary,
-                          ),
-                        ),
+                        Text('Batch code', style: AppTextStyles.labelMd.copyWith(color: Palette.textSecondary)),
+                        const SizedBox(height: AppSpacing.md),
                         const SizedBox(height: AppSpacing.lg),
                         Text(selectedBatch!.id, style: AppTextStyles.h3.copyWith(letterSpacing: 2.0)),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'A public page to check this batch is not available yet.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.caption.copyWith(color: Palette.textTertiary),
+                        ),
                       ],
                     ),
                   ),
@@ -103,7 +94,7 @@ class _TraceabilityScreenState extends ConsumerState<TraceabilityScreen> {
                 
                 const SizedBox(height: AppSpacing.xxl),
                 
-                Text('Verified Data', style: AppTextStyles.h3.copyWith(color: Palette.textPrimary)),
+                Text('Batch details (entered by the farmer)', style: AppTextStyles.h3.copyWith(color: Palette.textPrimary)),
                 const SizedBox(height: AppSpacing.md),
                 _DataRow(label: 'Farm', value: selectedBatch!.farmName),
                 _DataRow(label: 'Produce', value: selectedBatch!.crop),

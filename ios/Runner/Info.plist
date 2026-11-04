@@ -68,5 +68,11 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Transfarmation uses your location once, when you ask it to, to save where your farm is and show weather for your area.</string>
+		<key>NSCameraUsageDescription</key>
+		<string>Transfarmation uses the camera to photograph a crop or animal problem so an agronomist can review it.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Transfarmation lets you choose a photo of a crop or animal problem to send to an agronomist.</string>
 	</dict>
 </plist>

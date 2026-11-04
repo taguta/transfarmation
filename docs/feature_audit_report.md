@@ -179,3 +179,14 @@ What is lost until commands are on: the server-built home summary (the app uses 
 
 To turn commands on later: upgrade to Blaze, deploy the functions, restore the command-only rules (closed `write: false` on ledger entries, loan payments, savings transactions and group members), then set `kServerCommands = true`. The command code and tests are kept for that day.
 
+
+## 2h. Fixes from the implementation audit (2026-11-04)
+The module-by-module audit in `docs/implementation_audit.md` found screens that showed things that were not true. All were removed or corrected:
+
+* **Ask Expert:** the simulated "Transfarmation AI" chat (canned replies, a fixed "Fall Armyworm" diagnosis for any photo) is deleted. The screen now leads to Crop Check and the Advisory Desk, and says direct messaging is not available yet.
+* **Farm Records:** the invented "GIS map" is removed. Add farm now has "Use my location", which saves a real GPS point.
+* **Weather:** follows the farm's saved location (nearest province). No location means no weather and a prompt. Hard-coded "145 GDD" and "80% Risk" tiles removed. Crop calendar now includes tomatoes and the full tobacco stages (drafts for an agronomist to review).
+* **Group buying:** the "Smart Escrow" line, the fixed threshold marker and "save 15-30%" removed. **Marketplace:** the counter-offers promise removed. **Traceability:** the QR to a page that does not exist removed. **Market prices:** dead buttons and a fake forecast switch removed. **Services:** invented partner names replaced by the app's own shortcuts.
+* **Regression guard:** `test/honesty_guard_test.dart` fails the build if any of these claims returns.
+
+**Still open (owner decisions):** the live project has no admin, verified lender or verified expert, and no reference data (prices, contracts, experts, inputs, savings groups). No Cloud Function is deployed (free plan). See section 10 of the implementation audit.

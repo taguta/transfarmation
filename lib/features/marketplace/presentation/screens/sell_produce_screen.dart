@@ -275,7 +275,7 @@ class _SellProduceScreenState extends ConsumerState<SellProduceScreen> {
             style: AppTextStyles.labelMd.copyWith(color: Palette.textPrimary),
           ),
           subtitle: Text(
-            'Buyers can make counter-offers',
+            'Your listing will say the price is negotiable',
             style: AppTextStyles.caption.copyWith(
               color: Palette.textTertiary,
             ),

@@ -17,7 +17,6 @@ import '../../features/feasibility/presentation/screens/feasibility_screen.dart'
 import '../../features/ledger/presentation/screens/ledger_screen.dart';
 import '../../features/ledger/presentation/screens/sale_screen.dart';
 import '../../features/ledger/presentation/screens/statement_screen.dart';
-import '../../features/expert/presentation/screens/expert_chat_screen.dart';
 import '../../features/expert/presentation/screens/expert_list_screen.dart';
 import '../../features/farm_records/presentation/screens/farm_record_screen.dart';
 import '../../features/financing/presentation/screens/apply_loan_screen.dart';
@@ -142,12 +141,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/expert',
             builder: (context, state) => const ExpertListScreen(),
-            routes: [
-              GoRoute(
-                path: 'chat',
-                builder: (context, state) => const ExpertChatScreen(),
-              ),
-            ],
           ),
           GoRoute(
             path: '/profile',

@@ -195,7 +195,7 @@ class _GroupOrderCardState extends ConsumerState<_GroupOrderCard> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Price Drop Target', style: AppTextStyles.labelSm.copyWith(color: Palette.textSecondary)),
-                        Text('Only ${order.minimumQuantity - order.currentQuantity} ${order.unit} left to unlock -15%', style: AppTextStyles.caption.copyWith(color: AppColors.forestGreen, fontWeight: FontWeight.bold)),
+                        Text('Only ${order.minimumQuantity - order.currentQuantity} ${order.unit} left to unlock -${order.discountPercent.toStringAsFixed(0)}%', style: AppTextStyles.caption.copyWith(color: AppColors.forestGreen, fontWeight: FontWeight.bold)),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -209,32 +209,6 @@ class _GroupOrderCardState extends ConsumerState<_GroupOrderCard> {
                             color: order.progress >= 1.0 ? AppColors.forestGreen : AppColors.harvestGold,
                             minHeight: 14,
                           ),
-                          // Simulated thresholds
-                          Positioned(
-                            left: 0, right: 0, top: 0, bottom: 0,
-                            child: Row(
-                              children: [
-                                Spacer(flex: 30),
-                                Container(width: 2, color: Colors.white),
-                                Spacer(flex: 70),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Palette.infoSurface,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.shield_rounded, size: 12, color: AppColors.info),
-                          const SizedBox(width: 4),
-                          Expanded(child: Text('Funds locked in Smart Escrow until target hit', style: AppTextStyles.caption.copyWith(color: Palette.textPrimary))),
                         ],
                       ),
                     ),
@@ -363,7 +337,7 @@ class _HowItWorksCard extends StatelessWidget {
           _Step(num: '1', text: 'Join or create a cooperative in your area'),
           _Step(num: '2', text: 'Browse group orders or start a new bulk purchase'),
           _Step(num: '3', text: 'Commit your quantity — once minimum is met, order is confirmed'),
-          _Step(num: '4', text: 'Pay at group price — save 15-30% vs retail'),
+          _Step(num: '4', text: 'Pay the group price shown on the order'),
         ],
       ),
     );

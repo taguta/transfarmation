@@ -252,7 +252,7 @@ class HomeMarketPrices extends ConsumerWidget {
       ),
       error: (_, _) => _note('Prices unavailable right now.'),
       data: (list) {
-        if (list.isEmpty) return _note('Prices appear here once you have synced.');
+        if (list.isEmpty) return _note('No prices have been published yet.');
         final top = list.take(3).toList();
         final tiles = [for (final c in top) _PriceTile(c, vertical: vertical)];
         if (vertical) return Column(children: tiles);

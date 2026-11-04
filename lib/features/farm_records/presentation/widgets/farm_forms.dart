@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../core/geo/device_location.dart';
+import '../../../../core/geo/zimbabwe_provinces.dart';
 import '../../../../core/providers/data_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/entities/farm.dart';
@@ -32,6 +34,10 @@ Future<void> showAddFarmDialog(BuildContext context, WidgetRef ref) async {
   final soil = TextEditingController();
   var region = 'II';
   var water = 'rainfed';
+  double? latitude;
+  double? longitude;
+  var locating = false;
+  String? locationNote;
 
   final saved = await showDialog<bool>(
     context: context,
@@ -79,6 +85,46 @@ Future<void> showAddFarmDialog(BuildContext context, WidgetRef ref) async {
                   controller: address,
                   decoration: const InputDecoration(labelText: 'Village, ward or district'),
                 ),
+                const SizedBox(height: 12),
+                // Stand at the farm for the most accurate position.
+                OutlinedButton.icon(
+                  onPressed: locating
+                      ? null
+                      : () async {
+                          setState(() {
+                            locating = true;
+                            locationNote = null;
+                          });
+                          final r = await readDeviceLocation();
+                          setState(() {
+                            locating = false;
+                            if (r.isFound) {
+                              latitude = r.latitude;
+                              longitude = r.longitude;
+                              final province = ZimbabweProvinces.nearest(r.latitude!, r.longitude!);
+                              locationNote = province == null
+                                  ? 'Saved, but this position is outside Zimbabwe. Check you are at the farm.'
+                                  : 'Saved. Weather will use $province.';
+                            } else {
+                              locationNote = r.problem;
+                            }
+                          });
+                        },
+                  icon: locating
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location_rounded),
+                  label: Text(latitude == null ? 'Use my location (stand at the farm)' : 'Update my location'),
+                ),
+                if (latitude != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('${latitude!.toStringAsFixed(5)}, ${longitude!.toStringAsFixed(5)}'),
+                  ),
+                if (locationNote != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(locationNote!, style: const TextStyle(fontSize: 12)),
+                  ),
               ],
             ),
           ),
@@ -106,6 +152,8 @@ Future<void> showAddFarmDialog(BuildContext context, WidgetRef ref) async {
     soilType: soil.text.trim(),
     waterSource: water,
     address: address.text.trim(),
+    latitude: latitude,
+    longitude: longitude,
   );
   try {
     await ref.read(farmRepositoryImplProvider).saveFarm(farm);

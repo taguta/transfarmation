@@ -1,10 +1,12 @@
+// Developer-only: writes sample data to Firestore. Never run against production.
+// Moved out of lib/ so it cannot be shipped inside the app.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/farm/presentation/providers/farm_providers.dart';
-import '../features/inputs/presentation/providers/input_providers.dart';
-import '../features/savings/presentation/providers/savings_providers.dart';
-import '../features/notifications/presentation/providers/notification_providers.dart';
+import 'package:transfarmation/features/farm/presentation/providers/farm_providers.dart';
+import 'package:transfarmation/features/inputs/presentation/providers/input_providers.dart';
+import 'package:transfarmation/features/savings/presentation/providers/savings_providers.dart';
+import 'package:transfarmation/features/notifications/presentation/providers/notification_providers.dart';
 
 /// A utility script to save current in-memory mock data to Firestore.
 /// You can call this function from a hidden developer button or a temporary
