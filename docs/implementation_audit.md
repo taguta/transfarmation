@@ -366,3 +366,26 @@ Counts of documents in the production Firestore project on 2026-11-04:
 - Searched for placeholders, simulated behaviour and hard-coded data, then read each hit.
 - Queried the live Firestore project for document counts in the collections each module reads.
 - **Not done:** running every screen on a device, load testing, security testing of the rules against an emulator, or reviewing the Cloud Function code line by line. A 'Built' verdict means the code does the thing, not that it has been field-tested.
+
+## 12. Second pass, 2026-11-04 (screen-by-screen read, real prices, tests)
+
+**More invented or overstated content found and removed** (the first pass missed these because a word search does not find hard-coded numbers; reading each screen did):
+
+| Where | What it showed | Now |
+|---|---|---|
+| Savings screen | A "New Tractor Deposit" goal at $650 of $1,000, and a "Consistent Saver" badge, to every farmer | Removed |
+| Traceability | A harvest date of "2 days ago" and "Grade A" for every batch, and every field with a crop counted as harvested | Only fields marked harvested; date and grade shown as "Not recorded" |
+| Market prices | Tips claiming "auction floors offer best tobacco prices" (2026 contract sales averaged more) and "sell post-harvest for 15-25% higher" | Replaced with sourced statements; subtitle no longer says "real-time" |
+| Profile | "Verified User" for anyone signed in | "Signed in" |
+| Contracts | "Guaranteed market", "Fixed prices" | Described as what a contract may offer; read the terms |
+| Ledger, onboarding, feasibility | "a verified history", "a Plan Your Bank Accepts", "Looks bankable" | Reworded; no bank or verification is claimed |
+
+**A real bug found by loading real prices:** the Market Prices screen read old column names and would have failed once prices synced. Separately, nine reference-data screens (prices, products, inputs, posts, weather, contracts, cooperatives, experts, services) did not refresh when the first cloud pull finished, so a new user saw empty lists until reopening the screen. Both fixed and tested.
+
+**Real prices.** Ten sourced prices were loaded on 2026-11-04 (see `docs/reference_data/`). Maize, soya and sunflower were confirmed by two outlets (Pindula News and Equity Axis) and their reported percentage rises match; cotton and tobacco were confirmed by Newsday. The Grain Marketing Board's own statement was not found. Held back: tomatoes, the 2027 winter wheat planting price (single outlet), and eight items with no published price.
+
+**Tests.** The suite is now 215 tests. Modules that gained tests: contracts, marketplace, community, profile, IoT, services, traceability and credit scoring. Still without tests: the credit desk screen and the advisory desk screens.
+
+**Larger features not started in this pass:** USSD/SMS (needs a provider), local encryption (needs a device spike), server enforcement of data sharing (needs a recipient identity), field boundaries, tying the calendar to the planting date, buyer offers, and all partner-dependent modules.
+
+**Performance note.** On a slow connection the app took about 25 seconds to start in testing, mostly downloading a 7 MB rendering file and a 5 MB script. For farmers on weak mobile data this matters; self-hosting the renderer and measuring on a real low-end phone should come before the pilot.
