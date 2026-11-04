@@ -292,6 +292,28 @@ service cloud.firestore {
       allow delete: if ownsExisting('sellerId');
     }
 
+    // A buyer's offer on a listing. The buyer makes it (pending, on a real listing, from
+    // someone other than the seller) and may withdraw it. The seller can only accept or
+    // decline a pending offer, and nobody can change the price or the people afterwards.
+    match /marketplace_offers/{id} {
+      allow read: if signedIn() &&
+        (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid);
+      allow create: if createsOwned('buyerId') &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.sellerId != request.auth.uid &&
+        request.resource.data.offeredPrice is number &&
+        request.resource.data.offeredPrice > 0 && request.resource.data.offeredPrice <= 1000000 &&
+        request.resource.data.message is string && request.resource.data.message.size() <= 300 &&
+        exists(/databases/$(database)/documents/marketplace_products/$(request.resource.data.productId)) &&
+        get(/databases/$(database)/documents/marketplace_products/$(request.resource.data.productId)).data.sellerId
+          == request.resource.data.sellerId;
+      allow update: if signedIn() && resource.data.status == 'pending' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt', 'updatedAt']) &&
+        ((resource.data.sellerId == request.auth.uid && request.resource.data.status in ['accepted', 'declined']) ||
+         (resource.data.buyerId == request.auth.uid && request.resource.data.status == 'withdrawn'));
+      allow delete: if false;
+    }
+
     match /products/{id} {
       allow read: if true;
       allow create: if createsOwned('sellerId');

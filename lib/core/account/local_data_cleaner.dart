@@ -24,6 +24,7 @@ class LocalDataCleaner {
     'notifications',
     'farm_profile',
     'marketplace_listings',
+    'marketplace_offers',
     'farm_workers',
     'farm_tasks',
     'iot_sensors',

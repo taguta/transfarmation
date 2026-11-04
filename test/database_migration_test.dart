@@ -76,6 +76,7 @@ void main() {
       await db.execute('DROP TABLE $t');
     }
     await db.execute('DROP TABLE IF EXISTS data_shares');
+    await db.execute('DROP TABLE IF EXISTS marketplace_offers');
     await db.insert('loans', {
       'id': 'old-loan', 'farmerId': 'f1', 'amount': 750.0, 'status': 'approved',
       'createdAt': '2026-01-01T00:00:00.000', 'isSynced': 1,
@@ -129,6 +130,7 @@ void main() {
         expect(await _columns(db, t), isNotEmpty, reason: t);
       }
       expect(await _columns(db, 'data_shares'), containsAll(['recipientName', 'scope', 'revokedAt']));
+      expect(await _columns(db, 'marketplace_offers'), containsAll(['productId', 'offeredPrice', 'status']));
 
       final loan = (await db.query('loans', where: 'id = ?', whereArgs: ['old-loan'])).single;
       expect(loan['amount'], 750.0);

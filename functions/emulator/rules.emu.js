@@ -311,3 +311,90 @@ describe('everything else', () => {
     await assertFails(setDoc(doc(as('mallory'), 'verified_experts/mallory'), { profession: 'Lender' }));
   });
 });
+
+describe('marketplace offers', () => {
+  const listing = () => seed((db) => setDoc(doc(db, 'marketplace_products/p1'), { sellerId: 'sally', title: 'Tomatoes', price: 6 }));
+  const offer = (over = {}) => ({
+    productId: 'p1', productTitle: 'Tomatoes', sellerId: 'sally', buyerId: 'bob', buyerName: 'Bob',
+    listedPrice: 6, offeredPrice: 5, message: 'Friday?', status: 'pending',
+    createdAt: '2026-11-04T08:00:00Z', respondedAt: null, ...over,
+  });
+  const existing = (over = {}) => seed((db) => setDoc(doc(db, 'marketplace_offers/o1'), offer(over)));
+
+  it('a buyer can make a pending offer on a real listing', async () => {
+    await listing();
+    await assertSucceeds(setDoc(doc(as('bob'), 'marketplace_offers/o1'), offer()));
+  });
+
+  it('an offer must be made as yourself', async () => {
+    await listing();
+    await assertFails(setDoc(doc(as('mallory'), 'marketplace_offers/o1'), offer({ buyerId: 'bob' })));
+  });
+
+  it('a seller cannot make an offer on their own listing', async () => {
+    await listing();
+    await assertFails(setDoc(doc(as('sally'), 'marketplace_offers/o1'), offer({ buyerId: 'sally' })));
+  });
+
+  it('the offer must name the real seller of a real listing', async () => {
+    await listing();
+    await assertFails(setDoc(doc(as('bob'), 'marketplace_offers/o1'), offer({ sellerId: 'mallory' })));
+    await assertFails(setDoc(doc(as('bob'), 'marketplace_offers/o1'), offer({ productId: 'nope' })));
+  });
+
+  it('an offer cannot start as accepted, or with a bad price or message', async () => {
+    await listing();
+    await assertFails(setDoc(doc(as('bob'), 'marketplace_offers/o1'), offer({ status: 'accepted' })));
+    for (const offeredPrice of [0, -1, 2000000, 'five']) {
+      await assertFails(setDoc(doc(as('bob'), 'marketplace_offers/o1'), offer({ offeredPrice })));
+    }
+    await assertFails(setDoc(doc(as('bob'), 'marketplace_offers/o1'), offer({ message: 'x'.repeat(301) })));
+  });
+
+  it('only the buyer and the seller can read an offer', async () => {
+    await existing();
+    await assertSucceeds(getDoc(doc(as('bob'), 'marketplace_offers/o1')));
+    await assertSucceeds(getDoc(doc(as('sally'), 'marketplace_offers/o1')));
+    await assertFails(getDoc(doc(as('mallory'), 'marketplace_offers/o1')));
+    await assertFails(getDoc(doc(anonymous(), 'marketplace_offers/o1')));
+  });
+
+  it('a seller can read their offers by query, and a stranger cannot list them', async () => {
+    await existing();
+    await assertSucceeds(getDocs(query(collection(as('sally'), 'marketplace_offers'), where('sellerId', '==', 'sally'))));
+    await assertFails(getDocs(query(collection(as('mallory'), 'marketplace_offers'), where('sellerId', '==', 'sally'))));
+  });
+
+  it('the seller can accept or decline a pending offer', async () => {
+    await existing();
+    await assertSucceeds(updateDoc(doc(as('sally'), 'marketplace_offers/o1'), { status: 'accepted', respondedAt: '2026-11-05T08:00:00Z', updatedAt: 'x' }));
+    await existing({ status: 'pending' });
+    await assertSucceeds(updateDoc(doc(as('sally'), 'marketplace_offers/o1'), { status: 'declined', respondedAt: '2026-11-05T08:00:00Z' }));
+  });
+
+  it('the seller cannot change the price, the people, or withdraw it', async () => {
+    await existing();
+    await assertFails(updateDoc(doc(as('sally'), 'marketplace_offers/o1'), { status: 'accepted', offeredPrice: 99 }));
+    await assertFails(updateDoc(doc(as('sally'), 'marketplace_offers/o1'), { status: 'accepted', buyerId: 'sally' }));
+    await assertFails(updateDoc(doc(as('sally'), 'marketplace_offers/o1'), { status: 'withdrawn' }));
+  });
+
+  it('the buyer can withdraw but cannot accept their own offer', async () => {
+    await existing();
+    await assertFails(updateDoc(doc(as('bob'), 'marketplace_offers/o1'), { status: 'accepted' }));
+    await assertSucceeds(updateDoc(doc(as('bob'), 'marketplace_offers/o1'), { status: 'withdrawn', respondedAt: '2026-11-05T08:00:00Z' }));
+  });
+
+  it('an answered offer cannot be changed again', async () => {
+    await existing({ status: 'accepted' });
+    await assertFails(updateDoc(doc(as('sally'), 'marketplace_offers/o1'), { status: 'declined' }));
+    await assertFails(updateDoc(doc(as('bob'), 'marketplace_offers/o1'), { status: 'withdrawn' }));
+  });
+
+  it('a stranger cannot answer an offer, and nobody can delete one', async () => {
+    await existing();
+    await assertFails(updateDoc(doc(as('mallory'), 'marketplace_offers/o1'), { status: 'accepted' }));
+    await assertFails(deleteDoc(doc(as('sally'), 'marketplace_offers/o1')));
+    await assertFails(deleteDoc(doc(as('bob'), 'marketplace_offers/o1')));
+  });
+});

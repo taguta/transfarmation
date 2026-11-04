@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../providers/marketplace_providers.dart';
+import '../providers/offer_providers.dart';
+import '../widgets/product_sheet.dart';
 
 class MarketplaceScreen extends ConsumerStatefulWidget {
   const MarketplaceScreen({super.key});
@@ -81,29 +84,23 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                   children: [
                     Expanded(
                       child: _FeatureCard(
-                        title: 'Group Sell',
-                        subtitle: 'Pool harvests',
-                        icon: Icons.groups_rounded,
+                        title: 'Offers on my listings',
+                        subtitle: ref.watch(pendingOffersCountProvider) > 0
+                            ? '${ref.watch(pendingOffersCountProvider)} waiting for you'
+                            : 'Buyers who want your produce',
+                        icon: Icons.inbox_rounded,
                         color: AppColors.harvestGold,
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Pooling harvests with other farmers is not available yet.')),
-                          );
-                        },
+                        onTap: () => context.go('/marketplace/offers'),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: _FeatureCard(
-                        title: 'Hire Transport',
-                        subtitle: 'Uber for Tractors',
-                        icon: Icons.local_shipping_rounded,
+                        title: 'My offers',
+                        subtitle: 'Offers you have made',
+                        icon: Icons.local_offer_rounded,
                         color: AppColors.secondary,
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Transport matching is not available yet.')),
-                          );
-                        },
+                        onTap: () => context.go('/marketplace/offers'),
                       ),
                     ),
                   ],
@@ -169,11 +166,14 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                         final product = products[index];
                         return _ProduceCard(
                           name: product.title,
-                          seller: 'Unknown Sender',
+                          seller: product.sellerId == ref.watch(activeFarmerIdProvider)
+                              ? 'Your listing'
+                              : 'Tap to view or make an offer',
                           price: '\$${product.price.toStringAsFixed(2)}',
-                          location: 'Harare',
+                          location: product.category,
                           icon: Icons.grass_rounded,
                           color: AppColors.primary,
+                          onTap: () => showProductSheet(context, ref, product),
                         );
                       },
                     );
@@ -238,6 +238,7 @@ class _ProduceCard extends StatelessWidget {
   final String location;
   final IconData icon;
   final Color color;
+  final VoidCallback? onTap;
 
   const _ProduceCard({
     required this.name,
@@ -246,11 +247,15 @@ class _ProduceCard extends StatelessWidget {
     required this.location,
     required this.icon,
     required this.color,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: Container(
       decoration: BoxDecoration(
         color: Palette.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -318,7 +323,7 @@ class _ProduceCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.location_on_outlined,
+                            Icons.sell_outlined,
                             size: 12,
                             color: Palette.textTertiary,
                           ),
@@ -342,6 +347,7 @@ class _ProduceCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 
 class SqliteService {
   /// Current schema version. Bump this together with a new `_migrateToVn`.
-  static const schemaVersion = 20;
+  static const schemaVersion = 21;
 
   static Future<Database> init() async =>
       openAt(join(await getDatabasesPath(), 'agrolink.db'));
@@ -34,6 +34,7 @@ class SqliteService {
         await _migrateToV18(db);
         await _migrateToV19(db);
         await _migrateToV20(db);
+        await _migrateToV21(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -92,6 +93,9 @@ class SqliteService {
         }
         if (oldVersion < 20) {
           await _migrateToV20(db);
+        }
+        if (oldVersion < 21) {
+          await _migrateToV21(db);
         }
       },
     );
@@ -552,6 +556,29 @@ class SqliteService {
         await db.execute('ALTER TABLE weather_alerts ADD COLUMN $c');
       }
     }
+  }
+
+  /// Buyers' offers on produce listings, for both the buyer and the seller.
+  static Future<void> _migrateToV21(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS marketplace_offers(
+        id TEXT PRIMARY KEY,
+        productId TEXT NOT NULL,
+        productTitle TEXT,
+        sellerId TEXT NOT NULL,
+        buyerId TEXT NOT NULL,
+        buyerName TEXT,
+        listedPrice REAL,
+        offeredPrice REAL NOT NULL,
+        message TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        createdAt TEXT NOT NULL,
+        respondedAt TEXT,
+        isSynced INTEGER DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_offers_seller ON marketplace_offers(sellerId)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_offers_buyer ON marketplace_offers(buyerId)');
   }
 
   /// A field carries the date its crop was planted (the crop calendar counts from

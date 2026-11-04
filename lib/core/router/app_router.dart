@@ -37,6 +37,7 @@ import '../../features/knowledge/presentation/screens/livestock_detail_screen.da
 import '../../features/knowledge/presentation/screens/pest_disease_detail_screen.dart';
 import '../../features/market_prices/presentation/screens/market_price_screen.dart';
 import '../../features/marketplace/presentation/screens/marketplace_screen.dart';
+import '../../features/marketplace/presentation/screens/offers_screen.dart';
 import '../../features/marketplace/presentation/screens/sell_produce_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -117,6 +118,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'sell',
                 builder: (context, state) => const SellProduceScreen(),
+              ),
+              GoRoute(
+                path: 'offers',
+                builder: (context, state) => const OffersScreen(),
               ),
             ],
           ),

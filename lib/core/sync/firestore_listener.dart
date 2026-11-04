@@ -104,6 +104,24 @@ class FirestoreListener {
       'decisionNote': d['decisionNote'] as String?,
     }));
 
+    // Offers I made, and offers on my listings.
+    for (final side in ['buyerId', 'sellerId']) {
+      _watch('marketplace_offers_$side', mine('marketplace_offers', side), (id, d) => _upsertIfNotPending('marketplace_offers', id, {
+        'id': id,
+        'productId': d['productId'] as String? ?? '',
+        'productTitle': d['productTitle'] as String?,
+        'sellerId': d['sellerId'] as String? ?? '',
+        'buyerId': d['buyerId'] as String? ?? '',
+        'buyerName': d['buyerName'] as String?,
+        'listedPrice': _num(d['listedPrice']),
+        'offeredPrice': _num(d['offeredPrice']),
+        'message': d['message'] as String? ?? '',
+        'status': d['status'] as String? ?? 'pending',
+        'createdAt': d['createdAt'] as String? ?? DateTime.now().toUtc().toIso8601String(),
+        'respondedAt': d['respondedAt'] as String?,
+      }));
+    }
+
     _watch('loan_payments', mine('loan_payments'), (id, d) => _upsertIfNotPending('loan_payments', id, {
       'id': id,
       'loanId': d['loanId'] as String? ?? '',

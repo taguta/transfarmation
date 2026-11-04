@@ -298,6 +298,7 @@ class SyncService {
       'subsidy_application' => 'subsidy_applications',
       'marketplace_listing' => 'marketplace_listings',
       'marketplace_product' => 'marketplace_products',
+      'marketplace_offer' || 'marketplace_offer_response' => 'marketplace_offers',
       // farm_profile has no isSynced column; profiles are not mirrored back.
       'forum_post' => 'forum_posts',
       'iot_sensor' => 'iot_sensors',
@@ -443,6 +444,18 @@ class SyncService {
       case 'marketplace_product':
         final ref = firestore.collection('marketplace_products').doc(payload['id']);
         batch.set(ref, _owned(payload, 'sellerId'));
+
+      case 'marketplace_offer':
+        final ref = firestore.collection('marketplace_offers').doc(payload['id']);
+        batch.set(ref, _owned(payload, 'buyerId'));
+
+      case 'marketplace_offer_response':
+        final ref = firestore.collection('marketplace_offers').doc(payload['id']);
+        batch.update(ref, {
+          'status': payload['status'],
+          'respondedAt': payload['respondedAt'],
+          'updatedAt': _nowUtc(),
+        });
 
       case 'marketplace_delete':
         final ref = firestore.collection('marketplace_products').doc(payload['id']);
