@@ -36,7 +36,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.text('A Plan Your Bank Accepts'), findsOneWidget);
+    expect(find.text('A Plan to Show Your Bank'), findsOneWidget);
 
     for (var i = 0; i < 4; i++) {
       await tester.tap(find.text('Continue'));

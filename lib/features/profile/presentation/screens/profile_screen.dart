@@ -99,7 +99,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      user != null ? 'Verified User' : 'Guest Account',
+                      user != null ? 'Signed in' : 'Guest Account',
                       style: AppTextStyles.labelSm.copyWith(
                         color: AppColors.primary,
                       ),

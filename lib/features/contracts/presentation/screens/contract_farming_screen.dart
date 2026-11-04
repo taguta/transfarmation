@@ -38,7 +38,7 @@ class ContractFarmingScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              Text('Guaranteed markets with input support',
+              Text('Buyers offering contracts, some with input support',
                   style: AppTextStyles.bodyMd.copyWith(color: Palette.textSecondary)),
 
               const SizedBox(height: AppSpacing.lg),
@@ -365,10 +365,10 @@ class _BenefitsCard extends StatelessWidget {
         children: [
           Text('Why Contract Farming?', style: AppTextStyles.h4.copyWith(color: AppColors.earthBrown)),
           const SizedBox(height: AppSpacing.sm),
-          _BenefitRow(icon: Icons.verified_rounded, text: 'Guaranteed market — no post-harvest losses'),
-          _BenefitRow(icon: Icons.handshake_rounded, text: 'Input support — seed, fertilizer, chemicals provided'),
-          _BenefitRow(icon: Icons.school_rounded, text: 'Technical support and extension services'),
-          _BenefitRow(icon: Icons.trending_up_rounded, text: 'Fixed prices — protection from market volatility'),
+          _BenefitRow(icon: Icons.verified_rounded, text: 'A buyer agrees to take your crop at the terms in the contract'),
+          _BenefitRow(icon: Icons.handshake_rounded, text: 'Some buyers provide seed, fertilizer or chemicals. Check the contract.'),
+          _BenefitRow(icon: Icons.school_rounded, text: 'Some buyers offer technical support. Check the contract.'),
+          _BenefitRow(icon: Icons.trending_up_rounded, text: 'A price may be agreed in advance. Read how input costs are recovered before you sign.'),
         ],
       ),
     );

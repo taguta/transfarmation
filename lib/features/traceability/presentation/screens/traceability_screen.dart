@@ -98,9 +98,9 @@ class _TraceabilityScreenState extends ConsumerState<TraceabilityScreen> {
                 const SizedBox(height: AppSpacing.md),
                 _DataRow(label: 'Farm', value: selectedBatch!.farmName),
                 _DataRow(label: 'Produce', value: selectedBatch!.crop),
-                _DataRow(label: 'Harvest Date', value: DateFormat.yMMMd().format(selectedBatch!.harvestDate)),
-                _DataRow(label: 'Total Weight', value: selectedBatch!.weight),
-                _DataRow(label: 'Quality Grade', value: selectedBatch!.quality),
+                _DataRow(label: 'Harvest Date', value: selectedBatch!.harvestDate == null ? 'Not recorded' : DateFormat.yMMMd().format(selectedBatch!.harvestDate!)),
+                _DataRow(label: 'Total Weight', value: selectedBatch!.weightText),
+                _DataRow(label: 'Quality Grade', value: selectedBatch!.quality ?? 'Not recorded'),
 
                 const SizedBox(height: AppSpacing.xxl),
                 
@@ -176,7 +176,7 @@ class _BatchTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(batch.crop, style: AppTextStyles.labelLg.copyWith(color: Palette.textPrimary)),
-                    Text('${batch.weight} • ${DateFormat.yMMMd().format(batch.harvestDate)}', style: AppTextStyles.bodySm.copyWith(color: Palette.textSecondary)),
+                    Text(batch.weightText, style: AppTextStyles.bodySm.copyWith(color: Palette.textSecondary)),
                   ],
                 ),
               ),

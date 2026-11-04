@@ -65,7 +65,7 @@ class LedgerScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.xxl),
                   child: Text(
-                    'No entries yet. Record every sale and expense so lenders can see a verified history.',
+                    'No entries yet. Record every sale and expense to see where you stand, and share your records with a lender if you choose.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyMd.copyWith(color: Palette.textSecondary),
                   ),

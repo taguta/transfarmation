@@ -18,6 +18,15 @@ const _forbidden = <String, String>{
   '80% Risk': 'Hard-coded disease risk must not be shown to every farmer.',
   'GIS Map': 'The farm map drew invented polygons.',
   '_GisFarmPainter': 'The farm map drew invented polygons.',
+  'Consistent Saver Badge': 'A badge shown to everyone, earned by no one.',
+  'New Tractor Deposit': 'An invented savings goal shown to every farmer.',
+  'Verified User': 'Signing in does not verify anyone.',
+  'Guaranteed market': 'A listed contract is not a guarantee.',
+  'Looks bankable': 'Bankable is a claim for a lender to make, not the app.',
+  'Plan Your Bank Accepts': 'No bank has accepted anything yet.',
+  'verified history': 'Records are the farmer own entries, not verified.',
+  'live market prices': 'Prices are dated announcements, not live.',
+  'Real-time commodity prices': 'Prices are dated announcements, not real time.',
 };
 
 void main() {

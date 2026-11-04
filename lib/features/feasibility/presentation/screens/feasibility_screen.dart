@@ -145,7 +145,7 @@ class _FeasibilityScreenState extends ConsumerState<FeasibilityScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         ),
-        title: const Text('Bankable Feasibility Plan'),
+        title: const Text('Farm Feasibility Plan'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -258,7 +258,7 @@ class _Summary extends StatelessWidget {
           Row(children: [
             Icon(ok ? Icons.verified_rounded : Icons.warning_amber_rounded, color: color),
             const SizedBox(width: AppSpacing.sm),
-            Text(ok ? 'Looks bankable' : 'Needs attention', style: AppTextStyles.h3),
+            Text(ok ? 'Covers its costs on these numbers' : 'Needs attention', style: AppTextStyles.h3),
           ]),
           const SizedBox(height: AppSpacing.md),
           _line('Revenue (24 months)', _money.format(result.totalRevenue)),

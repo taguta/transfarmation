@@ -21,7 +21,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _pages = [
     _OnboardingPage(
       icon: Icons.request_quote_rounded,
-      title: 'A Plan Your Bank Accepts',
+      title: 'A Plan to Show Your Bank',
       subtitle:
           'Build a 24-month cash-flow plan in minutes.\nNo clerk, no waiting, works without signal.',
       color: AppColors.accent,
@@ -30,7 +30,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       icon: Icons.menu_book_rounded,
       title: 'Know Where Your Money Goes',
       subtitle:
-          'Record sales and costs as they happen.\nYour ledger builds the track record lenders trust.',
+          'Record sales and costs as they happen.\nYour ledger builds a record you can show a lender.',
       color: AppColors.primary,
     ),
     _OnboardingPage(
@@ -44,7 +44,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       icon: Icons.handshake_rounded,
       title: 'Fair Contracts, Fair Markets',
       subtitle:
-          'Plain-language contracts, live market prices,\nand levies deducted openly, never hidden.',
+          'Plain-language contract terms, dated market prices,\nand levies shown openly, never hidden.',
       color: AppColors.marketplace,
     ),
   ];

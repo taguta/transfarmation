@@ -43,7 +43,7 @@ class MarketPriceScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              Text('Real-time commodity prices across Zimbabwe',
+              Text('Official and survey prices, with their date and source',
                   style: AppTextStyles.bodyMd.copyWith(color: Palette.textSecondary)),
 
               const SizedBox(height: AppSpacing.lg),
@@ -355,10 +355,10 @@ class _MarketInfoCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '• GMB prices are gazetted and guaranteed but payment can take 30+ days\n'
-            '• Private buyers often pay premium for quality-graded produce\n'
-            '• Auction floors offer best tobacco prices — compare with contract prices\n'
-            '• Store grain and sell post-harvest (Apr-Jun) for 15-25% higher prices',
+            '• GMB producer prices are what the Grain Marketing Board pays. Open-market prices can differ.\n'
+            '• The Board has said it pays within 30 days of delivery, but late payments have been reported.\n'
+            '• In 2026, tobacco contract sales averaged more than auction floor sales (about US\$2.55 against US\$1.91 per kg at day 96). Compare before you sell.\n'
+            '• Every price here shows its date and source. Check the date before you rely on it.',
             style: AppTextStyles.bodySm.copyWith(color: Palette.textPrimary, height: 1.6),
           ),
         ],
