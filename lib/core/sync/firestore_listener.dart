@@ -1,3 +1,4 @@
+import '../../features/farm_records/domain/field_boundary.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -112,7 +113,8 @@ class FirestoreListener {
       'method': d['method'] as String?,
     }));
 
-    _watch('farms', mine('farms'), (id, d) => _upsertIfNotPending('farms', id, {
+    _watch('farms', mine('farms'), (id, d) async {
+      await _upsertIfNotPending('farms', id, {
       'id': id,
       'name': d['name'] as String? ?? '',
       'farmerId': d['farmerId'] as String? ?? '',
@@ -124,7 +126,9 @@ class FirestoreListener {
       'longitude': (d['longitude'] as num?)?.toDouble(),
       'address': d['address'] as String?,
       'updatedAt': _time(d['updatedAt']),
-    }));
+      });
+      await _restoreFields(id, d['crops']);
+    });
 
     _watch('savings_transactions', mine('savings_transactions', 'memberId'),
         (id, d) => _upsertIfNotPending('savings_transactions', id, {
@@ -470,6 +474,30 @@ class FirestoreListener {
   /// `isSynced` column (reference data such as prices and notifications) has
   /// nothing pending, so the cloud copy always wins. Writing a column the
   /// table lacks used to throw and the whole read was silently skipped.
+  /// Fields are stored inside the farm document. On a new phone they are put back,
+  /// including planting date and boundary, unless a change to the field is still waiting here.
+  Future<void> _restoreFields(String farmId, Object? crops) async {
+    if (crops is! List) return;
+    for (final c in crops) {
+      if (c is! Map) continue;
+      final fieldId = c['id'] as String?;
+      if (fieldId == null) continue;
+      final boundary = FieldBoundary.fromList(c['boundary'] as List<dynamic>?);
+      await _upsertIfNotPending('farm_fields', fieldId, {
+        'id': fieldId,
+        'farmId': farmId,
+        'name': c['name'] as String? ?? '',
+        'hectares': (c['areHectares'] as num?)?.toDouble(),
+        'currentCrop': c['cropName'] as String?,
+        'season': c['season'] as String?,
+        'status': c['status'] as String?,
+        'yieldTonnes': (c['expectedYield'] as num?)?.toDouble(),
+        'plantedDate': c['plantedDate'] as String?,
+        'boundaryJson': boundary.points.isEmpty ? null : boundary.toJsonText(),
+      });
+    }
+  }
+
   Future<void> _upsertIfNotPending(
     String table,
     String id,

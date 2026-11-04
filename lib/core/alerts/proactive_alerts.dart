@@ -2,11 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/farm_records/domain/crop_schedule.dart';
 import '../../features/notifications/domain/entities/notification.dart';
 import '../../features/notifications/presentation/providers/notification_providers.dart';
 import '../../features/weather/domain/entities/weather.dart';
 import '../../features/weather/presentation/providers/weather_providers.dart';
 import '../providers/data_providers.dart';
+
+/// A crop in a field with a known planting date.
+class Planting {
+  final String crop;
+  final String fieldName;
+  final DateTime plantedDate;
+  const Planting(this.crop, this.fieldName, this.plantedDate);
+}
 
 /// Turns weather warnings and the farmer's crop calendar into notifications
 /// without waiting for the farmer to open those screens.
@@ -27,6 +36,7 @@ class ProactiveAlerts {
     required Set<String> grows,
     required List<WeatherAlert> weather,
     required List<SeasonalActivity> calendar,
+    List<Planting> plantings = const [],
   }) {
     final out = <AppNotification>[];
 
@@ -43,7 +53,37 @@ class ProactiveAlerts {
       ));
     }
 
-    final owned = grows.map(cropKey).toSet();
+    // A field with a planting date gets alerts counted from that date. The
+    // month-based calendar is then skipped for that crop, so there are no duplicates.
+    final scheduled = <String>{};
+    for (final pl in plantings) {
+      if (!CropSchedule.hasSchedule(pl.crop)) continue;
+      scheduled.add(cropKey(pl.crop));
+      final planted = DateTime(pl.plantedDate.year, pl.plantedDate.month, pl.plantedDate.day);
+      final stamp = '${planted.year}${planted.month.toString().padLeft(2, '0')}${planted.day.toString().padLeft(2, '0')}';
+      for (final st in CropSchedule.forPlanting(crop: pl.crop, plantedDate: pl.plantedDate, now: now)) {
+        if (st.state == StageState.past) continue;
+        final days = st.daysUntilStart(now);
+        if (st.state == StageState.upcoming && days > 7) continue;
+        final when = st.state == StageState.now
+            ? 'is under way'
+            : days == 0
+                ? 'starts today'
+                : days == 1
+                    ? 'starts tomorrow'
+                    : 'starts in $days days';
+        out.add(AppNotification(
+          id: 'plan_${pl.fieldName.hashCode}_${st.stage.id}_$stamp',
+          title: '${pl.fieldName}: ${st.stage.label} $when',
+          body: '${st.stage.advice} ${CropSchedule.confirmNote}',
+          type: NotificationType.advisory,
+          timestamp: now,
+          actionRoute: '/farm-records',
+        ));
+      }
+    }
+
+    final owned = grows.map(cropKey).toSet().difference(scheduled);
     final thisMonth = now.month;
     final nextMonth = thisMonth == 12 ? 1 : thisMonth + 1;
     final stamp = '${now.year}${thisMonth.toString().padLeft(2, '0')}';
@@ -86,6 +126,21 @@ Future<Set<String>> loadGrows(Database db, String farmerId) async {
   };
 }
 
+/// Fields that have a planting date and are not harvested or fallow.
+Future<List<Planting>> loadPlantings(Database db, String farmerId) async {
+  final rows = await db.rawQuery(
+    'SELECT f.name AS field, f.currentCrop AS crop, f.plantedDate AS planted FROM farm_fields f '
+    'JOIN farms fm ON fm.id = f.farmId WHERE fm.farmerId = ? AND f.plantedDate IS NOT NULL '
+    "AND f.currentCrop IS NOT NULL AND f.status NOT IN ('harvested', 'fallow')",
+    [farmerId],
+  );
+  return [
+    for (final r in rows)
+      if (DateTime.tryParse(r['planted'] as String) != null)
+        Planting(r['crop'] as String, r['field'] as String, DateTime.parse(r['planted'] as String)),
+  ];
+}
+
 /// Runs the engine and stores any new alerts. Alert ids are deterministic, so
 /// an alert is created once and a read alert stays read.
 final proactiveAlertsProvider = FutureProvider<int>((ref) async {
@@ -94,12 +149,14 @@ final proactiveAlertsProvider = FutureProvider<int>((ref) async {
   final weather = await ref.watch(weatherAlertsProvider.future);
   final calendar = ref.watch(seasonalCalendarProvider);
   final grows = await loadGrows(db, farmerId);
+  final plantings = await loadPlantings(db, farmerId);
 
   final drafts = ProactiveAlerts.build(
     now: DateTime.now(),
     grows: grows,
     weather: weather,
     calendar: calendar,
+    plantings: plantings,
   );
 
   var added = 0;

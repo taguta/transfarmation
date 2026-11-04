@@ -8,7 +8,9 @@ import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/entities/farm.dart';
 import '../providers/farm_record_providers.dart';
+import '../../domain/crop_schedule.dart';
 import '../widgets/farm_forms.dart';
+import '../widgets/field_detail_sheet.dart';
 
 class FarmRecordScreen extends ConsumerStatefulWidget {
   const FarmRecordScreen({super.key});
@@ -89,7 +91,7 @@ class _FarmRecordScreenState extends ConsumerState<FarmRecordScreen> with Single
                 body: TabBarView(
                   controller: _tabController,
                   children: [
-                    _FieldsTab(fields: farm.fields),
+                    _FieldsTab(farm: farm, fields: farm.fields),
                     _LivestockTab(records: farm.livestockRecords),
                     _ExpensesTab(fields: farm.fields),
                   ],
@@ -246,12 +248,13 @@ class _StatCard extends StatelessWidget {
 }
 
 // --- Fields tab ---
-class _FieldsTab extends StatelessWidget {
+class _FieldsTab extends ConsumerWidget {
+  final Farm farm;
   final List<FarmField> fields;
-  const _FieldsTab({required this.fields});
+  const _FieldsTab({required this.farm, required this.fields});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // A real map needs each field's boundary, which the app does not capture yet,
     // so fields are shown as a list rather than as an invented drawing.
     if (fields.isEmpty) {
@@ -270,7 +273,56 @@ class _FieldsTab extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       itemCount: fields.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (context, index) => _FieldCard(field: fields[index]),
+      itemBuilder: (context, index) {
+        final f = fields[index];
+        return InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () => showFieldDetailSheet(context, ref, farm, f),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _FieldCard(field: f),
+              _FieldHint(field: f),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One line under a field: what is next on its calendar, and whether its boundary is recorded.
+class _FieldHint extends StatelessWidget {
+  final FarmField field;
+  const _FieldHint({required this.field});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    String calendar;
+    if (field.plantedDate == null) {
+      calendar = 'Tap to set the planting date and see your crop calendar';
+    } else if (!CropSchedule.hasSchedule(field.currentCrop)) {
+      calendar = 'No calendar for ${field.currentCrop} yet';
+    } else {
+      final next = CropSchedule.current(crop: field.currentCrop, plantedDate: field.plantedDate!, now: now);
+      if (next == null) {
+        calendar = 'All stages on the calendar are done';
+      } else if (next.state == StageState.now) {
+        calendar = 'Now: ${next.stage.label}';
+      } else {
+        calendar = 'Next: ${next.stage.label}, in ${next.daysUntilStart(now)} days';
+      }
+    }
+    final boundary = field.boundary.points.isEmpty
+        ? 'No boundary recorded'
+        : 'Boundary recorded (${field.boundary.areaHectares.toStringAsFixed(2)} ha walked)';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.xs, AppSpacing.sm, 0),
+      child: Text(
+        '$calendar  |  $boundary',
+        style: AppTextStyles.caption.copyWith(color: Palette.textSecondary),
+      ),
     );
   }
 }

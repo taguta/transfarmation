@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 
 class SqliteService {
   /// Current schema version. Bump this together with a new `_migrateToVn`.
-  static const schemaVersion = 19;
+  static const schemaVersion = 20;
 
   static Future<Database> init() async =>
       openAt(join(await getDatabasesPath(), 'agrolink.db'));
@@ -33,6 +33,7 @@ class SqliteService {
         await _migrateToV17(db);
         await _migrateToV18(db);
         await _migrateToV19(db);
+        await _migrateToV20(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -88,6 +89,9 @@ class SqliteService {
         }
         if (oldVersion < 19) {
           await _migrateToV19(db);
+        }
+        if (oldVersion < 20) {
+          await _migrateToV20(db);
         }
       },
     );
@@ -546,6 +550,19 @@ class SqliteService {
     for (final c in ['type TEXT', 'timestamp TEXT', 'isSynced INTEGER DEFAULT 0']) {
       if (!cols.contains(c.split(' ').first)) {
         await db.execute('ALTER TABLE weather_alerts ADD COLUMN $c');
+      }
+    }
+  }
+
+  /// A field carries the date its crop was planted (the crop calendar counts from
+  /// it) and the outline the farmer walked with GPS.
+  static Future<void> _migrateToV20(Database db) async {
+    final cols = (await db.rawQuery('PRAGMA table_info(farm_fields)'))
+        .map((r) => r['name'] as String)
+        .toSet();
+    for (final c in ['plantedDate TEXT', 'boundaryJson TEXT']) {
+      if (!cols.contains(c.split(' ').first)) {
+        await db.execute('ALTER TABLE farm_fields ADD COLUMN $c');
       }
     }
   }

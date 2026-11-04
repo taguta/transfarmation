@@ -1,3 +1,4 @@
+import '../../features/farm_records/domain/field_boundary.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -521,6 +522,8 @@ class SyncService {
         'season': f['season'],
         'status': f['status'] ?? 'planted',
         'expectedYield': (f['yieldTonnes'] as num?)?.toDouble(),
+        'plantedDate': f['plantedDate'],
+        'boundary': FieldBoundary.fromJsonText(f['boundaryJson'] as String?).points.map((p) => p.toJson()).toList(),
       }).toList(),
       'livestock': [
         for (final l in livestock) Map<String, dynamic>.from(l)..remove('isSynced'),

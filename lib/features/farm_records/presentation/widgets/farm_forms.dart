@@ -178,6 +178,7 @@ Future<void> showAddFieldDialog(BuildContext context, WidgetRef ref, Farm farm) 
   final crop = TextEditingController();
   final season = TextEditingController(text: _defaultSeason());
   var status = 'planted';
+  DateTime? planted;
 
   final saved = await showDialog<bool>(
     context: context,
@@ -215,6 +216,24 @@ Future<void> showAddFieldDialog(BuildContext context, WidgetRef ref, Farm farm) 
                   items: [for (final s in _statuses) DropdownMenuItem(value: s, child: Text(s))],
                   onChanged: (v) => setState(() => status = v ?? status),
                 ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final now = DateTime.now();
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: planted ?? now,
+                      firstDate: DateTime(now.year - 2),
+                      lastDate: now.add(const Duration(days: 60)),
+                      helpText: 'When was it planted?',
+                    );
+                    if (d != null) setState(() => planted = d);
+                  },
+                  icon: const Icon(Icons.event_rounded, size: 18),
+                  label: Text(planted == null
+                      ? 'Planting date (optional)'
+                      : 'Planted ${planted!.day}/${planted!.month}/${planted!.year}'),
+                ),
               ],
             ),
           ),
@@ -240,6 +259,7 @@ Future<void> showAddFieldDialog(BuildContext context, WidgetRef ref, Farm farm) 
     currentCrop: crop.text.trim().isEmpty ? 'None' : crop.text.trim(),
     season: season.text.trim(),
     status: crop.text.trim().isEmpty ? 'fallow' : status,
+    plantedDate: crop.text.trim().isEmpty ? null : planted,
   );
   try {
     await ref.read(farmRepositoryImplProvider).saveField(farm.id, field);

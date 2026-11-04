@@ -1,3 +1,5 @@
+import '../field_boundary.dart';
+
 /// A farm profile with GPS boundary and records.
 class Farm {
   final String id;
@@ -40,6 +42,13 @@ class FarmField {
   final List<FieldExpense> expenses;
   final double? yieldTonnes;
 
+  /// When the crop was planted (transplanted, for tobacco and tomatoes). The
+  /// crop calendar for this field is counted from this date.
+  final DateTime? plantedDate;
+
+  /// The field's outline, from GPS points the farmer recorded. Empty when not recorded.
+  final FieldBoundary boundary;
+
   const FarmField({
     required this.id,
     required this.name,
@@ -49,7 +58,22 @@ class FarmField {
     required this.status,
     this.expenses = const [],
     this.yieldTonnes,
+    this.plantedDate,
+    this.boundary = const FieldBoundary([]),
   });
+
+  FarmField copyWith({DateTime? plantedDate, FieldBoundary? boundary}) => FarmField(
+    id: id,
+    name: name,
+    hectares: hectares,
+    currentCrop: currentCrop,
+    season: season,
+    status: status,
+    expenses: expenses,
+    yieldTonnes: yieldTonnes,
+    plantedDate: plantedDate ?? this.plantedDate,
+    boundary: boundary ?? this.boundary,
+  );
 
   double get totalExpenses => expenses.fold(0, (s, e) => s + e.amount);
   double get costPerHectare => hectares > 0 ? totalExpenses / hectares : 0;

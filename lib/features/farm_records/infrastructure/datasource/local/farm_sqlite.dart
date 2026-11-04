@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import '../../../domain/entities/farm.dart';
+import '../../../domain/field_boundary.dart';
 
 class FarmLocalDataSource {
   final Database db;
@@ -39,6 +40,8 @@ class FarmLocalDataSource {
       'season': field.season,
       'status': field.status,
       'yieldTonnes': field.yieldTonnes,
+      'plantedDate': field.plantedDate?.toIso8601String(),
+      'boundaryJson': field.boundary.points.isEmpty ? null : field.boundary.toJsonText(),
       'isSynced': 0,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
 
@@ -111,6 +114,8 @@ class FarmLocalDataSource {
           season: fr['season'] as String? ?? '',
           status: fr['status'] as String? ?? 'fallow',
           yieldTonnes: (fr['yieldTonnes'] as num?)?.toDouble(),
+          plantedDate: fr['plantedDate'] == null ? null : DateTime.tryParse(fr['plantedDate'] as String),
+          boundary: FieldBoundary.fromJsonText(fr['boundaryJson'] as String?),
           expenses: expenseRows.map((e) => FieldExpense(
             id: e['id'] as String,
             category: e['category'] as String,
