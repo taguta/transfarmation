@@ -17,6 +17,8 @@ final marketplaceRepositoryProvider = Provider<MarketplaceRepository>((ref) {
 });
 
 final marketplaceProductsProvider = FutureProvider.family<List<Product>, String?>((ref, category) {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final repository = ref.watch(marketplaceRepositoryProvider);
   return repository.getProducts(category: category);
 });

@@ -4,6 +4,8 @@ import '../../../../core/providers/data_providers.dart';
 import '../../../../core/providers/value_state.dart';
 
 final commoditiesProvider = FutureProvider<List<Commodity>>((ref) {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final repo = ref.watch(marketPriceRepositoryImplProvider);
   return repo.getCommodities();
 });

@@ -21,6 +21,8 @@ final weatherRegionProvider = FutureProvider<String?>((ref) async {
 });
 
 final weatherAlertsProvider = FutureProvider<List<WeatherAlert>>((ref) async {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final region = await ref.watch(weatherRegionProvider.future);
   if (region == null) return const [];
   final repo = ref.watch(weatherRepositoryImplProvider);
@@ -29,6 +31,8 @@ final weatherAlertsProvider = FutureProvider<List<WeatherAlert>>((ref) async {
 
 // ─── 7-Day Forecast ──────────────────────────────────
 final weeklyForecastProvider = FutureProvider<List<WeatherForecast>>((ref) async {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final region = await ref.watch(weatherRegionProvider.future);
   if (region == null) return const [];
   final repo = ref.watch(weatherRepositoryImplProvider);

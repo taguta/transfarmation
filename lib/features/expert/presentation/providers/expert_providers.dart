@@ -16,6 +16,8 @@ final expertRepositoryProvider = Provider<ExpertRepository>((ref) {
 });
 
 final expertsProvider = FutureProvider.family<List<ExpertEntity>, String?>((ref, specialization) {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final repository = ref.watch(expertRepositoryProvider);
   return repository.getExperts(specialization: specialization);
 });

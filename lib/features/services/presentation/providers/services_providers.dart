@@ -14,5 +14,7 @@ final servicesRepositoryProvider = Provider<ServicesRepository>((ref) {
 });
 
 final dynamicServicesProvider = FutureProvider<List<ServicePartner>>((ref) {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   return ref.watch(servicesRepositoryProvider).getServices();
 });

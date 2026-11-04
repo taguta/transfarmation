@@ -17,5 +17,7 @@ final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
 });
 
 final communityPostsProvider = FutureProvider<List<Post>>((ref) {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   return ref.watch(communityRepositoryProvider).getPosts();
 });

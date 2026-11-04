@@ -5,6 +5,8 @@ import '../../../../core/providers/data_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
 final inputsProvider = FutureProvider<List<FarmInput>>((ref) async {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final repo = ref.watch(inputRepositoryImplProvider);
   return repo.getInputs();
 });

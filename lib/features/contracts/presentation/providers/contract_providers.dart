@@ -5,6 +5,8 @@ import '../../../../core/providers/data_providers.dart';
 import '../../../../core/providers/value_state.dart';
 
 final contractsProvider = FutureProvider<List<FarmingContract>>((ref) async {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final repo = ref.watch(contractRepositoryImplProvider);
   return repo.getContracts();
 });

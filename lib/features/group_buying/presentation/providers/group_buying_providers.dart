@@ -5,6 +5,8 @@ import '../../../../core/providers/data_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
 final cooperativesProvider = FutureProvider<List<Cooperative>>((ref) async {
+  // Reference data arrives from the cloud after the screen first opens; reload when it does.
+  ref.watch(syncTickProvider);
   final repo = ref.watch(groupBuyingRepositoryImplProvider);
   return repo.getCooperatives(ref.watch(activeFarmerIdProvider));
 });
