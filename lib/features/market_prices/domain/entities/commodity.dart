@@ -9,6 +9,13 @@ class Commodity {
   final List<PricePoint> history; // last 12 months
   final List<MarketListing> listings;
 
+  /// The date this price applies to, who published it, and what it is (for example
+  /// a government producer price or an auction average), so it is never shown as
+  /// if it were today's market price.
+  final DateTime? asOf;
+  final String? source;
+  final String? basis;
+
   const Commodity({
     required this.id,
     required this.name,
@@ -18,6 +25,9 @@ class Commodity {
     required this.previousPrice,
     this.history = const [],
     this.listings = const [],
+    this.asOf,
+    this.source,
+    this.basis,
   });
 
   double get changePercent =>

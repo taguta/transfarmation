@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../../../domain/entities/commodity.dart';
 
@@ -11,47 +10,34 @@ class CommodityLocalDataSource {
     for (final c in commodities) {
       batch.insert('commodity_prices', {
         'id': c.id,
-        'name': c.name,
+        'commodityName': c.name,
         'category': c.category,
         'unit': c.unit,
-        'currentPrice': c.currentPrice,
+        'price': c.currentPrice,
         'previousPrice': c.previousPrice,
-        'history': jsonEncode(
-          c.history.map((p) => {'month': p.month, 'price': p.price}).toList(),
-        ),
-        'updatedAt': DateTime.now().toIso8601String(),
-        'isSynced': 1,
+        'asOf': c.asOf?.toIso8601String(),
+        'source': c.source,
+        'basis': c.basis,
+        'fetchedAt': DateTime.now().toIso8601String(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
   }
 
   Future<List<Commodity>> getCommodities() async {
-    final rows = await db.query('commodity_prices');
+    final rows = await db.query('commodity_prices', orderBy: 'commodityName');
     return rows.map((r) {
-      List<PricePoint> history = [];
-      if (r['history'] != null) {
-        try {
-          final decoded = jsonDecode(r['history'] as String) as List;
-          history =
-              decoded
-                  .map(
-                    (p) => PricePoint(
-                      month: p['month'] as String,
-                      price: (p['price'] as num).toDouble(),
-                    ),
-                  )
-                  .toList();
-        } catch (_) {}
-      }
+      final asOfText = r['asOf'] as String?;
       return Commodity(
         id: r['id'] as String,
-        name: r['name'] as String,
+        name: (r['commodityName'] as String?) ?? '',
         category: r['category'] as String? ?? '',
         unit: r['unit'] as String? ?? 'per tonne',
-        currentPrice: (r['currentPrice'] as num).toDouble(),
-        previousPrice: (r['previousPrice'] as num).toDouble(),
-        history: history,
+        currentPrice: (r['price'] as num?)?.toDouble() ?? 0,
+        previousPrice: (r['previousPrice'] as num?)?.toDouble() ?? 0,
+        asOf: asOfText == null ? null : DateTime.tryParse(asOfText),
+        source: r['source'] as String?,
+        basis: r['basis'] as String?,
       );
     }).toList();
   }

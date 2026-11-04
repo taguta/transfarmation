@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 
 class SqliteService {
   /// Current schema version. Bump this together with a new `_migrateToVn`.
-  static const schemaVersion = 18;
+  static const schemaVersion = 19;
 
   static Future<Database> init() async =>
       openAt(join(await getDatabasesPath(), 'agrolink.db'));
@@ -32,6 +32,7 @@ class SqliteService {
         await _migrateToV16(db);
         await _migrateToV17(db);
         await _migrateToV18(db);
+        await _migrateToV19(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -84,6 +85,9 @@ class SqliteService {
         }
         if (oldVersion < 18) {
           await _migrateToV18(db);
+        }
+        if (oldVersion < 19) {
+          await _migrateToV19(db);
         }
       },
     );
@@ -542,6 +546,19 @@ class SqliteService {
     for (final c in ['type TEXT', 'timestamp TEXT', 'isSynced INTEGER DEFAULT 0']) {
       if (!cols.contains(c.split(' ').first)) {
         await db.execute('ALTER TABLE weather_alerts ADD COLUMN $c');
+      }
+    }
+  }
+
+  /// A price carries the date it applies to and where it came from, so the app
+  /// never shows an old price as if it were today's.
+  static Future<void> _migrateToV19(Database db) async {
+    final cols = (await db.rawQuery('PRAGMA table_info(commodity_prices)'))
+        .map((r) => r['name'] as String)
+        .toSet();
+    for (final c in ['asOf TEXT', 'source TEXT', 'basis TEXT']) {
+      if (!cols.contains(c.split(' ').first)) {
+        await db.execute('ALTER TABLE commodity_prices ADD COLUMN $c');
       }
     }
   }

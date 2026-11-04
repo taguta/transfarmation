@@ -12,10 +12,10 @@ class CommodityRemoteDataSource {
       final historyRaw = d['history'] as List<dynamic>? ?? [];
       return Commodity(
         id: doc.id,
-        name: d['name'] as String? ?? '',
+        name: (d['commodityName'] ?? d['name']) as String? ?? '',
         category: d['category'] as String? ?? '',
         unit: d['unit'] as String? ?? 'per tonne',
-        currentPrice: (d['currentPrice'] as num?)?.toDouble() ?? 0,
+        currentPrice: ((d['price'] ?? d['currentPrice']) as num?)?.toDouble() ?? 0,
         previousPrice: (d['previousPrice'] as num?)?.toDouble() ?? 0,
         history:
             historyRaw

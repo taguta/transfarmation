@@ -366,9 +366,19 @@ class FirestoreListener {
         'unit': d['unit'] as String?,
         'price': _num(d['price']),
         'previousPrice': _num(d['previousPrice']),
+        'asOf': _dateText(d['asOf']),
+        'source': d['source'] as String?,
+        'basis': d['basis'] as String?,
         'fetchedAt': DateTime.now().toIso8601String(),
       });
     }
+  }
+
+  /// A date stored as a Firestore timestamp or as text, as ISO text.
+  static String? _dateText(Object? v) {
+    if (v is Timestamp) return v.toDate().toIso8601String();
+    if (v is String && v.isNotEmpty) return v;
+    return null;
   }
 
   Future<void> _pullWeatherAlerts() async {

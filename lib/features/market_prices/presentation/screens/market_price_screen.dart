@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -164,6 +165,8 @@ class _CommodityCard extends StatelessWidget {
                     '\$${commodity.currentPrice.toStringAsFixed(commodity.currentPrice < 10 ? 2 : 0)}',
                     style: AppTextStyles.h3.copyWith(color: Palette.textPrimary),
                   ),
+                  // Only when there is an earlier price to compare with.
+                  if (commodity.previousPrice > 0)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -185,6 +188,18 @@ class _CommodityCard extends StatelessWidget {
               ),
             ],
           ),
+
+          if (commodity.asOf != null || commodity.source != null || commodity.basis != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              [
+                if (commodity.asOf != null) 'Price date: ${DateFormat.yMMMd().format(commodity.asOf!)}',
+                if (commodity.basis != null) commodity.basis!,
+                if (commodity.source != null) 'Source: ${commodity.source}',
+              ].join('  |  '),
+              style: AppTextStyles.caption.copyWith(color: Palette.textTertiary),
+            ),
+          ],
 
           // Mini trend chart
           if (commodity.history.isNotEmpty) ...[

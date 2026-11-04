@@ -30,6 +30,7 @@ const _addedColumns = <String, List<String>>{
   ],
   'loan_offers': ['isSample', 'lenderId'],
   'weather_alerts': ['type', 'timestamp', 'isSynced'],
+  'commodity_prices': ['asOf', 'source', 'basis'],
 };
 
 /// Tables that did not exist at v7 (feasibility and ledger in v8, loan payments in v15).
