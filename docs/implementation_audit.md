@@ -322,7 +322,7 @@ Counts of documents in the production Firestore project on 2026-11-04:
 | 2 | Remove the invented farm map, 'Smart Escrow', 'counter-offers' and fixed threshold marker | Done |
 | 3 | Fix or hide the traceability QR | Done. QR removed; the batch code is shown with a note that a public page is not available yet |
 | 4 | Add tests for modules that had none | Partly done. Added: honesty guard, Ask Expert screen, weather region, crop calendar, provinces. Still untested: community, contracts, credit desk, IoT, marketplace, profile, services, traceability |
-| 5 | Create the first admin, a verified lender and a verified expert in the live project | Not done. Creating an admin was blocked pending the owner's explicit approval. Steps in section 10 |
+| 5 | Create the first admin, a verified lender and a verified expert in the live project | Admin done on 2026-11-04 (owner account `tinostaguta@gmail.com`). Verified lender and expert still to be approved by that admin in the app, for real people only |
 | 6 | Seed or connect real reference data (prices, contracts, experts, inputs, a savings group) | Not done. Needs real data and a named person to keep it current. The app now says 'No prices have been published yet.' instead of implying a sync problem |
 | 7 | Upgrade to the Blaze plan and deploy functions | Not done. A billing decision for the owner |
 | 8 | Capture real GPS for farms and use it for weather | Done. 'Use my location' on Add farm; weather uses the nearest province to the farm; no farm location means no weather and a prompt |
@@ -352,7 +352,7 @@ Counts of documents in the production Firestore project on 2026-11-04:
 
 ## 10. What only the owner can do
 
-1. **Create the first admin in the live project.** I was blocked from doing this because it grants privileges. In the Firebase console, open Authentication, copy the UID of `tinostaguta@gmail.com`, then in Firestore add a document to the `admins` collection whose ID is that UID (any field, for example `email`). Or tell me to go ahead and I will do it.
+1. **First admin: done.** On 2026-11-04, at the owner's request, `admins/KI4uDXlSwJS3VrerVmog9eZqSeg1` was created for `tinostaguta@gmail.com`. After signing in, Profile shows an Administration section.
 2. **Approve verified lenders and experts** in the app, as that admin (Profile, then the experts admin screen). Only real people should be approved.
 3. **Provide reference data** and name who keeps it current: market prices, buyer contracts, the input catalogue, at least one savings group, specialists.
 4. **Upgrade the Firebase plan to Blaze** so the weather refresh and group totals can be deployed. Set a budget alert.
