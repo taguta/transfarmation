@@ -46,7 +46,7 @@ The first pass of this audit found **things that misled a farmer** (a simulated 
 
 | Proposed feature | Status | Evidence in the code |
 |---|---|---|
-| Digital farm profiling: drop a GPS pin; auto-detect soil type, local rainfall history and acreage | **Partial** | Farm profile (name, size, agro-ecological region, water, soil) now captures a real GPS point through 'Use my location'. No field boundary, and no rainfall or soil auto-detection. |
+| Digital farm profiling: drop a GPS pin; auto-detect soil type, local rainfall history and acreage | **Partial** | Farm profile (name, size, agro-ecological region, water, soil) now captures a real GPS point through 'Use my location'. Field boundaries can now be recorded (see below). No rainfall or soil auto-detection. |
 | Automated bankable feasibility generator: 24-month cash flow, input requirement schedule and yield model, in minutes and offline | **Built** | `feasibility_calculator.dart`: Tobacco and Tomatoes templates, 24-month cash flow, debt-service cover, break-even, warnings, chart and lender PDF; 3 test files. Inputs appear as cost per hectare, not a dated input schedule. |
 | Pre-vetted digital offtake agreements and bankable project templates that skip long loan application steps | **Partial** | Contract opportunities list with an apply action. No pre-vetted templates. Live Firestore holds 0 contracts, so the screen is empty. |
 | Smart offtake matcher: standard contract templates from licensed contractors (minimum input packages, grading standards) | **Not built** | No clause templates or matching. A contract is a list of requirements and what the buyer provides. |
@@ -58,10 +58,10 @@ The first pass of this audit found **things that misled a farmer** (a simulated 
 
 | Proposed feature | Status | Evidence in the code |
 |---|---|---|
-| GPS field mapping and auto-boundary set-up | **Partial** | FIXED: the invented map is removed and fields are listed. A single farm GPS point is now captured. Field boundaries are not. |
+| GPS field mapping and auto-boundary set-up | **Partial** | FIXED: the invented map is removed and fields are listed. A single farm GPS point is captured, and a field's boundary can be walked and recorded corner by corner. The area is an approximation (it drifts near borders and for large fields), and the boundary is checked for crossing edges. Unit tested; the recording screen was not fully exercised in a browser. |
 | Hyper-local weather and satellite feed: frost, storm and dry-spell alerts, irrigation scheduling | **Partial** | FIXED: weather now follows the farm's saved location (nearest province), and shows a prompt when there is none. Data still comes from Open-Meteo through a scheduled Cloud Function that is not deployed; live `weather_alerts` and `weather_forecasts` hold 0 documents. No satellite feed. Hard-coded '145 GDD' and '80% Risk' tiles were also removed. |
 | Offline pest and disease detection from a photo, with severity rating, exact local remedy and where to buy the input | **Partial** | Symptom checker with an evidence-scaled confidence cap, severity and remedy from the knowledge base, plus human escalation. No image recognition: the photo is only an attachment for the human. No 'where to buy'. |
-| Crop-specific growth calendars (tobacco: seedbed, topping, priming, curing, grading; tomatoes: transplanting to harvest) | **Partial** | FIXED in part: the calendar now has tobacco with 6 stages (seedbed, transplanting, topping, reaping, grading, curing and sale) and tomatoes with 4, besides maize, soya, cattle and poultry. The new entries are drafts for an agronomist to review. It is still by month, not tied to the planting date. |
+| Crop-specific growth calendars (tobacco: seedbed, topping, priming, curing, grading; tomatoes: transplanting to harvest) | **Partial** | FIXED in part: the calendar now has tobacco with 6 stages (seedbed, transplanting, topping, reaping, grading, curing and sale) and tomatoes with 4, besides maize, soya, cattle and poultry. The new entries are drafts for an agronomist to review. Each field can now carry a planting date and shows "Now/Next" stage with dates; reminders follow the planting date. The stage timings are still drafts. |
 | Timed action prompts by push notification or SMS (basal fertiliser, top dressing, curing preparation) | **Partial** | `ProactiveAlerts` turns weather warnings and the calendar into in-app notifications. No client push and no SMS. |
 | A recommended chemical or fertiliser creates a draft ledger expense and signals the input escrow | **Not built** | No link from advice to the ledger or to escrow. |
 | Crop log kept as an unalterable good-agricultural-practice audit trail for TIMB and export markets | **Partial** | Farm records keep fields, expenses and livestock, and cloud ledger lines are voided, not deleted. Not an unalterable good-practice log: local deletes are possible. |
@@ -173,7 +173,7 @@ The first pass of this audit found **things that misled a farmer** (a simulated 
 | Escrow voucher redemption | **Not built** | No vouchers or escrow. |
 | Equipment-as-a-service booking | **Not built** | No equipment booking. |
 | Group buying of inputs | **Partial** | Group-buying screens are built. FIXED: the false 'Smart Escrow' line, the fixed threshold marker and the invented saving range are removed, and the discount shown is the real one. Group totals still depend on a Cloud Function that is not deployed, and live holds 0 group orders. |
-| Produce listings and buyer offers | **Partial** | Listings publish to `marketplace_products`. FIXED: the sell screen no longer promises counter-offers. There are still no buyer offers or negotiation. |
+| Produce listings and buyer offers | **Partial** | Listings publish to `marketplace_products`. FIXED: the sell screen no longer promises counter-offers. BUILT: a buyer can make one offer per listing; the seller accepts or declines; the buyer can withdraw. Works offline and is queued. Accepting only records the agreed price (no payment, no escrow). The Firestore rules for offers are written and pass the emulator tests but are NOT yet deployed, so offers do not sync live. |
 
 ### 13. Advisor Desk (Cross-cutting)
 
@@ -326,7 +326,7 @@ Counts of documents in the production Firestore project on 2026-11-04:
 | 6 | Seed or connect real reference data (prices, contracts, experts, inputs, a savings group) | Not done. Needs real data and a named person to keep it current. The app now says 'No prices have been published yet.' instead of implying a sync problem |
 | 7 | Upgrade to the Blaze plan and deploy functions | Not done. A billing decision for the owner |
 | 8 | Capture real GPS for farms and use it for weather | Done. 'Use my location' on Add farm; weather uses the nearest province to the farm; no farm location means no weather and a prompt |
-| 9 | Complete the crop calendar (tomatoes; tobacco stages) | Done as drafts. Needs an agronomist's review. Not yet tied to the planting date |
+| 9 | Complete the crop calendar (tomatoes; tobacco stages) | Done as drafts and now tied to each field's planting date. Needs an agronomist's review |
 | 10 | TIMB, escrow, freight, auction floors, agents, service providers, national dashboard | Not done. Need partners, licences and agreements |
 
 ## 9. Fixes made on 2026-11-04
@@ -386,6 +386,6 @@ Counts of documents in the production Firestore project on 2026-11-04:
 
 **Tests.** The suite is now 215 tests. Modules that gained tests: contracts, marketplace, community, profile, IoT, services, traceability and credit scoring. Still without tests: the credit desk screen and the advisory desk screens.
 
-**Larger features not started in this pass:** USSD/SMS (needs a provider), local encryption (needs a device spike), server enforcement of data sharing (needs a recipient identity), field boundaries, tying the calendar to the planting date, buyer offers, and all partner-dependent modules.
+**Larger features not started in this pass:** USSD/SMS (needs a provider), local encryption (needs a device spike), server enforcement of data sharing (needs a recipient identity), and all partner-dependent modules. Built since: field boundaries, the planting-date calendar and buyer offers (offers rules awaiting deployment).
 
 **Performance note.** On a slow connection the app took about 25 seconds to start in testing, mostly downloading a 7 MB rendering file and a 5 MB script. For farmers on weak mobile data this matters; self-hosting the renderer and measuring on a real low-end phone should come before the pilot.

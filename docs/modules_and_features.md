@@ -61,7 +61,7 @@ Phase gates (from the Value Proposition): **1** farmers activate and keep using 
 - A recommended chemical or fertiliser creates a draft ledger expense and signals the input escrow
 - Crop log kept as an unalterable good-agricultural-practice audit trail for TIMB and export markets
 
-**App status:** Partial. Symptom check with confidence and human escalation, a knowledge base, a crop calendar (maize, tobacco, tomatoes and others) and weather that follows the farm's saved GPS point are built. The weather feed has no live data yet. Photo recognition, satellite feeds and field boundaries are not built.
+**App status:** Partial. Symptom check with confidence and human escalation, a knowledge base, a crop calendar (maize, tobacco, tomatoes and others) and weather that follows the farm's saved GPS point are built. The weather feed has no live data yet. Field boundaries (recorded by GPS) and a planting-date calendar are built; the stage timings are drafts for an agronomist to review. Photo recognition and satellite feeds are not built.
 
 ### 3. Accounting & Digital Ledger / Input Escrow
 *Phase 1 · Serves: Farmers, banks, contractors, input suppliers*
@@ -180,7 +180,7 @@ Phase gates (from the Value Proposition): **1** farmers activate and keep using 
 - Group buying of inputs
 - Produce listings and buyer offers
 
-**App status:** Partial. Marketplace, inputs, group buying and subsidy screens are built on the phone, but live data is empty and group totals need an undeployed function. Escrow, buyer offers and seller checks are not built, and the screens no longer claim them.
+**App status:** Partial. Marketplace, inputs, group buying and subsidy screens are built on the phone, but live data is empty and group totals need an undeployed function. Buyer offers (make, accept, decline, withdraw) are built, but their cloud rules are not yet deployed so they do not sync live. Escrow and seller checks are not built, and the screens no longer claim them.
 
 ### 13. Advisor Desk
 *Cross-cutting · Serves: Agronomists, economists, farmers*
