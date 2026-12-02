@@ -14,7 +14,7 @@ class AdvisoryRemoteDataSource {
   /// this too; this check only decides what the UI shows.
   Future<bool> isVerifiedExpert(String uid) async {
     final p = (await verification(uid))?['profession'];
-    return p == 'Agronomist' || p == 'Veterinarian';
+    return p == 'Agronomist' || p == 'Veterinarian' || p == 'Extension Officer';
   }
 
   Future<bool> isVerifiedLender(String uid) async =>

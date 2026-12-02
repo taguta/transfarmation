@@ -16,7 +16,7 @@ class ExpertApplicationView extends ConsumerWidget {
   final String blurb;
   const ExpertApplicationView({
     super.key,
-    this.professions = const ['Agronomist', 'Veterinarian'],
+    this.professions = const ['Agronomist', 'Veterinarian', 'Extension Officer'],
     this.title = 'Become a verified expert',
     this.blurb = 'Farmers trust advice from verified agronomists and vets. Send your '
         'details and the team will check your licence.',

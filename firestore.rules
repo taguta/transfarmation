@@ -31,11 +31,15 @@ service cloud.firestore {
     }
 
     function isVerifiedExpert() {
-      return isVerifiedAs(['Agronomist', 'Veterinarian']);
+      return isVerifiedAs(['Agronomist', 'Veterinarian', 'Extension Officer']);
     }
 
     function isVerifiedLender() {
       return isVerifiedAs(['Lender']);
+    }
+
+    function isVerifiedGovernment() {
+      return isVerifiedAs(['Government']);
     }
 
     // Admins are added by hand in the console/by script (admins/{uid}). No
@@ -172,6 +176,39 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewNote']);
       allow delete: if isUser(uid) && resource.data.status == 'rejected';
+    }
+
+    // Haulage load board. Anyone signed in can read it. A person posts a load
+    // as themselves (always open); they may cancel or complete their own load.
+    // Any other signed-in person may take an open load, naming themselves as
+    // the transporter and changing nothing else.
+    match /transport_jobs/{id} {
+      allow read: if signedIn();
+      allow create: if createsOwned('requesterId') &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.keys().hasOnly(
+          ['requesterId', 'requesterName', 'cargo', 'quantity', 'origin',
+           'destination', 'pickupDate', 'status', 'createdAt']);
+      allow update: if
+        (ownsExisting('requesterId') && keepsOwner('requesterId') &&
+          request.resource.data.status in ['cancelled', 'completed'] &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'updatedAt']))
+        ||
+        (signedIn() && resource.data.status == 'open' &&
+          resource.data.requesterId != request.auth.uid &&
+          request.resource.data.status == 'accepted' &&
+          request.resource.data.transporterId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'transporterId', 'transporterName', 'acceptedAt']));
+      allow delete: if false;
+    }
+
+    // Regional statistics for verified government staff. Built by Cloud
+    // Functions from anonymised data; no client can write them.
+    match /regional_stats/{id} {
+      allow read: if isVerifiedGovernment();
+      allow write: if false;
     }
 
     match /subsidy_applications/{id} {

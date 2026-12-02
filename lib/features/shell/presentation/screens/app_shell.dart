@@ -3,11 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/responsive.dart';
+import '../../../../core/workspace/workspace.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../../core/alerts/proactive_alerts.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../sync_ui/presentation/providers/sync_providers.dart';
+import '../providers/party_access_provider.dart';
+import '../widgets/three_column_layout.dart';
+import '../widgets/workspace_panel.dart';
 
 /// Deep-forest tones used by the sidebar / rail in both light and dark mode.
 const _forestTop = Color(0xFF0E1D10);
@@ -142,21 +146,42 @@ class AppShell extends ConsumerWidget {
       );
     }
 
-    final navigation = context.isDesktop
-        ? _Sidebar(
-            currentIndex: currentIndex,
-            pendingCount: pendingCount,
-            onSelected: (i) => _navigate(context, i),
-          )
-        : _CompactRail(
-            currentIndex: currentIndex,
-            onSelected: (i) => _navigate(context, i),
-          );
+    // Desktop: sidebar | workspace panel | page, with the top bar above the
+    // last two. Tablet keeps the icon rail and a single page column.
+    if (context.isDesktop) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _Sidebar(
+              currentIndex: currentIndex,
+              pendingCount: pendingCount,
+              onSelected: (i) => _navigate(context, i),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  topBar,
+                  Expanded(
+                    child: ThreeColumnLayout(
+                      middle: WorkspacePanel(location: location),
+                      detail: Column(children: [content]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       body: Row(
         children: [
-          navigation,
+          _CompactRail(
+            currentIndex: currentIndex,
+            onSelected: (i) => _navigate(context, i),
+          ),
           Expanded(
             child: Column(children: [topBar, content]),
           ),
@@ -512,7 +537,7 @@ class _RailItem extends StatelessWidget {
 
 // ─── Desktop: full sidebar ────────────────────────────────────────────────
 
-class _Sidebar extends StatelessWidget {
+class _Sidebar extends ConsumerWidget {
   final int currentIndex;
   final int pendingCount;
   final ValueChanged<int> onSelected;
@@ -524,7 +549,8 @@ class _Sidebar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ws = ref.watch(workspaceProvider);
     return Container(
       width: 268,
       decoration: const BoxDecoration(
@@ -600,15 +626,60 @@ class _Sidebar extends StatelessWidget {
                     ),
                   ),
                 ),
-                for (var i = 0; i < _destinations.length - 1; i++)
-                  _SidebarItem(
-                    destination: _destinations[i],
-                    selected: currentIndex == i,
-                    onTap: () => onSelected(i),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (var i = 0; i < _destinations.length - 1; i++)
+                        _SidebarItem(
+                          destination: _destinations[i],
+                          selected: currentIndex == i,
+                          onTap: () => onSelected(i),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
+                        child: Text(
+                          'PARTIES',
+                          style: AppTextStyles.overline.copyWith(
+                            color: AppColors.textOnDark.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      ),
+                      for (final w in workspaces.values)
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final access = ref.watch(partyAccessProvider(w.role));
+                            return _PartyItem(
+                              workspace: w,
+                              access: access,
+                              selected: w.role == ws.active,
+                              onTap: () async {
+                                // Unverified people go to that desk, which shows the
+                                // application or its status. They do not get the
+                                // party's workspace until an admin verifies them.
+                                final canUse = access == PartyAccess.open ||
+                                    access == PartyAccess.verified;
+                                if (canUse) {
+                                  final notifier =
+                                      ref.read(workspaceProvider.notifier);
+                                  if (ws.roles.contains(w.role)) {
+                                    await notifier.switchTo(w.role);
+                                  } else {
+                                    await notifier.addRole(w.role);
+                                  }
+                                }
+                                if (context.mounted) {
+                                  context.go(w.actions.first.route);
+                                }
+                              },
+                            );
+                          },
+                        ),
+                    ],
                   ),
-                const Spacer(),
+                ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: _SyncStatusCard(pendingCount: pendingCount),
                 ),
                 const SizedBox(height: 8),
@@ -622,6 +693,94 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A party (Farmer, Contractor, Bank …) in the sidebar. Picking one swaps the
+/// workspace panel in column 2 to that party's tools.
+class _PartyItem extends StatelessWidget {
+  final Workspace workspace;
+  final PartyAccess access;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PartyItem({
+    required this.workspace,
+    required this.access,
+    required this.selected,
+    required this.onTap,
+  });
+
+  (IconData, String)? get _badge => switch (access) {
+        PartyAccess.verified => (Icons.verified_rounded, 'Verified'),
+        PartyAccess.pending => (Icons.hourglass_top_rounded, 'Application under review'),
+        PartyAccess.rejected => (Icons.error_outline_rounded, 'Application declined'),
+        PartyAccess.apply => (Icons.lock_outline_rounded, 'Verification required'),
+        PartyAccess.open => null,
+      };
+
+  Color get _badgeColor => switch (access) {
+        PartyAccess.verified => AppColors.primaryLight,
+        PartyAccess.pending => AppColors.accent,
+        PartyAccess.rejected => AppColors.error,
+        _ => AppColors.textOnDark.withValues(alpha: 0.5),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected
+        ? Colors.white
+        : AppColors.textOnDark.withValues(alpha: 0.72);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: workspace.party,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          hoverColor: Colors.white.withValues(alpha: 0.06),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: selected ? Colors.white.withValues(alpha: 0.12) : null,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: selected
+                  ? Border.all(color: AppColors.primaryLight.withValues(alpha: 0.5))
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Icon(workspace.icon, size: 20, color: fg),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    workspace.party,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: fg,
+                    ),
+                  ),
+                ),
+                if (_badge != null)
+                  Tooltip(message: _badge!.$2, child: Icon(_badge!.$1, size: 16, color: _badgeColor)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

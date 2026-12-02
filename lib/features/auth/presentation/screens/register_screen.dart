@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/data/data_store.dart';
 import '../../../../core/providers/data_providers.dart';
 import '../../../../core/utils/app_prefs.dart';
+import '../../../../core/workspace/workspace.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
@@ -80,7 +81,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         gender: gender,
         ageBand: ageBand,
       );
-      if (mounted) context.go('/home');
+      if (mounted) {
+        // Lenders and experts land on their desk, which shows the application.
+        context.go(switch (role) {
+          'Lender' => '/credit-desk',
+          'Expert' => '/advisory-desk',
+          _ => '/home',
+        });
+      }
     } catch (e) {
       if (mounted) {
         String msg = 'Registration failed. Please try again.';
@@ -109,7 +117,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    await AppPrefs.setRole(role);
+    // A lender or expert is only a claim until an admin verifies them, so the
+    // device starts in the Farmer workspace; they apply from the desk below.
+    await AppPrefs.setRole(workspaces[role]?.needsVerification == true ? 'Farmer' : role);
     await store.sendCommand('user_profile', {
         'id': uid,
         'userId': uid,
@@ -214,11 +224,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   items: const [
                     DropdownMenuItem(value: 'Farmer', child: Text('Farmer')),
-                    DropdownMenuItem(value: 'Lender', child: Text('Lender')),
+                    DropdownMenuItem(value: 'Lender', child: Text('Lender (verification required)')),
                     DropdownMenuItem(value: 'Buyer', child: Text('Buyer')),
                     DropdownMenuItem(
                       value: 'Expert',
-                      child: Text('Expert / Agronomist'),
+                      child: Text('Expert / Agronomist (verification required)'),
                     ),
                   ],
                   onChanged: (v) => setState(() => _selectedRole = v!),

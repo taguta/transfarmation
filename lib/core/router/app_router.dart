@@ -48,6 +48,8 @@ import '../../features/services/presentation/screens/services_screen.dart';
 import '../../features/shell/presentation/screens/app_shell.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/weather/presentation/screens/weather_screen.dart';
+import '../../features/transport/presentation/screens/transport_screen.dart';
+import '../../features/government/presentation/screens/government_desk_screen.dart';
 
 /// Set false with --dart-define=REQUIRE_AUTH=false to browse without signing in.
 const requireAuth = bool.fromEnvironment('REQUIRE_AUTH', defaultValue: true);
@@ -260,6 +262,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/admin/experts',
             builder: (context, state) => const AdminExpertsScreen(),
+          ),
+          GoRoute(
+            path: '/transport',
+            builder: (context, state) => const TransportScreen(),
+          ),
+          GoRoute(
+            path: '/gov-desk',
+            builder: (context, state) => const GovernmentDeskScreen(),
           ),
           GoRoute(
             path: '/advisory-desk',

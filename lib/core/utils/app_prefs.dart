@@ -29,6 +29,36 @@ class AppPrefs {
     } catch (_) {}
   }
 
+  /// Desktop three-column shell: width share of the middle column.
+  static Future<double?> get panelRatio async {
+    try {
+      final v = (await _box()).get('panelRatio');
+      return v is num ? v.toDouble() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> setPanelRatio(double ratio) async {
+    try {
+      await (await _box()).put('panelRatio', ratio);
+    } catch (_) {}
+  }
+
+  static Future<bool> get panelCollapsed async {
+    try {
+      return (await _box()).get('panelCollapsed', defaultValue: false) as bool;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setPanelCollapsed(bool collapsed) async {
+    try {
+      await (await _box()).put('panelCollapsed', collapsed);
+    } catch (_) {}
+  }
+
   static Future<String> get role async {
     try {
       return (await _box()).get('role', defaultValue: 'Farmer') as String;
