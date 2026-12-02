@@ -11,6 +11,8 @@ An offline-first Flutter app (Android, web, desktop) that makes Zimbabwe's tobac
 | [docs/transfarmation_specifications.md](docs/transfarmation_specifications.md) | Current product and requirements specification |
 | [docs/go_to_market_audit.md](docs/go_to_market_audit.md) | Market research, validation and risks behind the spec |
 | [docs/feature_audit_report.md](docs/feature_audit_report.md) | What is built and how ready it is |
+| [docs/delivery_plan.md](docs/delivery_plan.md) | Work items by stage, dependencies and decisions needed |
+| [docs/khula_learnings.md](docs/khula_learnings.md) | What we took from the Khula! toolkit and site, and what we left out |
 | [docs/Transfarmation_Value_Proposition.docx](docs/Transfarmation_Value_Proposition.docx) | Stakeholder and partner document |
 | [docs/archive/](docs/archive/) | Superseded material (original AgroLink spec) |
 

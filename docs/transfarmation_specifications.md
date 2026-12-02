@@ -1,7 +1,7 @@
 # Transfarmation: Product and Requirements Specification
 
-*Version 2.1, 2026-10-29. Replaces the earlier AgroLink spec (archived in `docs/archive/agrolink_chat_history.md`).*
-*Related: `Transfarmation_Value_Proposition.docx` (stakeholder document), `go_to_market_audit.md` (evidence and rationale), `feature_audit_report.md` (build status).*
+*Version 2.2, 2026-12-02. Replaces the earlier AgroLink spec (archived in `docs/archive/agrolink_chat_history.md`). 2.2 adds section 3.5 (readiness, tenure and field support) from the Khula! Toolkit review.*
+*Related: `Transfarmation_Value_Proposition.docx` (stakeholder document), `go_to_market_audit.md` (evidence and rationale), `feature_audit_report.md` (build status), `khula_learnings.md` (what we took from Khula! and why).*
 
 Priorities: **P0** = needed for the first 30–50 farmer pilot, **P1** = before the ~500-participant Cluster-Zero pilot, **P2** = later.
 Status: **Built** = in the codebase, **Partial** = some of it exists, **Not built**.
@@ -83,6 +83,27 @@ One identity can hold several roles. Each role sees its own workspace (a configu
 | I4 | Consent for sharing farmer data with a named lender or contractor, per recipient, revocable | P1 | Partial (farmer can share four scopes with a named recipient, stop in one tap, history kept, synced; exporting a loan file asks who it is for and records the share. **Not yet enforced on the server for lender or contractor reads**) |
 | I6 | One person's data is removed from a shared device when they sign out or another account signs in; unsent changes are warned about, never sent under another account | P0 | Built (see feature audit for residual gaps) |
 | I5 | Data deletion request handled within a stated period | P1 | Partial (in-app request queued and synced to `deletion_requests`, rules deployed; staff process and the stated period are still to be defined) |
+
+### 3.5 Readiness, tenure and field support (from the Khula! Toolkit review)
+
+Source and reasoning in `khula_learnings.md`. The Khula! figures describe a small, funded programme and are **not** evidence for our own pilot (see R5).
+
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| G1 | **Readiness checklist** shown to the farmer and, with consent, beside a loan application in the Credit Desk: consent recorded, farm recorded, land tenure stated, ledger used over several weeks, statement checked, plan built. It is a checklist, never a credit score | P1 | Partial (rules and tests in `FarmerReadiness`, `lib/features/farm/domain/farmer_readiness.dart`; **no screen, storage or Credit Desk view yet**; thresholds are placeholders) |
+| G2 | **Land tenure** type and an optional supporting document on the farm record, shared only through a data share | P1 | Partial (`LandTenure` enum exists; **no field on the farm, no schema change, no upload**) |
+| G3 | **Field visit form** for agents and extension officers: checklist, photos, GPS and notes, fully offline, consent recorded. Extends A2 | P1 | Not built |
+| G4 | **Compliance and certification tracker.** Tobacco: TIMB registration, levy and curing-fuel records. Tomatoes: a GAP-style checklist. Fed by the ledger and crop log | P2 | Not built |
+| G5 | **One application, several lenders:** a farmer sends the same loan application to more than one verified lender, each showing its minimum criteria first | P1 | Not built |
+| G6 | **Funder cohort view:** a lender, contractor or donor sees progress for its own cohort, using only data each farmer has shared, with agreed definitions for jobs and participation | P2 | Not built |
+| G7 | **Pre-harvest offers** from contractors that a farmer can accept in plain language, feeding expected income into the statement. Extends F5 | P1 | Partial (see F5) |
+| G8 | **District-level content:** crop calendar and diagnosis content configurable by district, because standard advice needed local adaptation | P2 | Not built |
+| G9 | **Onboarding channel and referral** recorded per farmer (agent, contractor, extension officer, another farmer), to support the retention metric in section 8 | P1 | Not built |
+
+Design rules for G1 and G2:
+- The checklist reports what the farmer has done. It never scores or ranks people, and the screen says so. A score is a regulated claim and needs a real method first.
+- Tenure is the farmer's own statement, not a legal finding. Sharing it with a lender follows I4.
+- Required checks gate "ready". Optional ones, such as a land document, are shown but never block, because many communal-land farmers have no paper.
 
 ## 4. Regulatory and legal requirements
 
@@ -173,6 +194,10 @@ See `go_to_market_audit.md` section 6 for the ranked table. The top five: TIMB a
 - Contractor default rates and the real size of side-marketing losses.
 - Funder exclusion policies for tobacco.
 - Acquisition cost and unit economics for comparable smallholder platforms.
+- Which land tenure categories lenders and contractors in Zimbabwe actually accept (communal, resettlement permit, lease, title), and what evidence they ask for (G2).
+- What the right readiness thresholds are, and whether lenders want a checklist at all (G1). Ask the first pilot lender.
+- How many lenders will take one shared application, and whether any will accept a common format (G5).
+- Whether the Khula! programme lessons hold for tobacco growers on contract, who already have an input provider.
 
 ---
 
