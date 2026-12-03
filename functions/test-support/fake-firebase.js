@@ -153,6 +153,9 @@ function install() {
   const original = Module._load;
   Module._load = function (request, ...rest) {
     if (request === 'firebase-admin') return admin;
+    if (request === 'firebase-admin/firestore') {
+      return { FieldValue: firestore.FieldValue, Timestamp: firestore.Timestamp };
+    }
     if (request === 'firebase-functions') return chain();
     return original.call(this, request, ...rest);
   };

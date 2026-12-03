@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.refreshWeatherNow = exports.refreshWeatherForecasts = exports.refreshAll = exports.conditionFromWmo = void 0;
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 /**
  * Keeps the `weather_forecasts` collection filled with a 7-day forecast per
  * province, pulled from Open-Meteo (free, no API key). The app reads this
@@ -72,7 +73,7 @@ async function refreshRegion(region, lat, lon) {
         batch.set(db.collection('weather_forecasts').doc(id), {
             region,
             // Midday Harare time, so the calendar day is unambiguous in any zone.
-            date: admin.firestore.Timestamp.fromDate(new Date(`${day}T12:00:00+02:00`)),
+            date: firestore_1.Timestamp.fromDate(new Date(`${day}T12:00:00+02:00`)),
             condition: conditionFromWmo(daily.weather_code[i]),
             tempHigh: Math.round(daily.temperature_2m_max[i]),
             tempLow: Math.round(daily.temperature_2m_min[i]),
@@ -81,7 +82,7 @@ async function refreshRegion(region, lat, lon) {
             humidity: Math.round((_b = daily.relative_humidity_2m_mean[i]) !== null && _b !== void 0 ? _b : 0),
             windSpeed: `${Math.round(daily.wind_speed_10m_max[i])} km/h`,
             source: 'open-meteo',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
     });
     // The app asks for the 7 oldest docs by date, so past days must go.

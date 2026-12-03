@@ -10,7 +10,11 @@ const { doc, getDoc, setDoc, serverTimestamp } = require('firebase/firestore');
 
 let env;
 const asUser = (uid) => env.authenticatedContext(uid).firestore();
-const admin = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()));
+const admin = async (fn) => {
+  let result;
+  await env.withSecurityRulesDisabled(async (ctx) => { result = await fn(ctx.firestore()); });
+  return result;
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let n = 0;
 const newUser = () => `emu_user_${Date.now()}_${++n}`;
@@ -20,6 +24,7 @@ before(async () => {
     projectId: 'demo-transfarmation',
     firestore: { rules: fs.readFileSync(path.join(__dirname, '..', '..', 'firestore.rules'), 'utf8') },
   });
+  await warmUp();
 });
 after(async () => { await env.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });
@@ -51,6 +56,24 @@ const read = async (p) => (await admin((db) => getDoc(doc(db, p)))).data();
 const entry = (id, over = {}) => ({
   id, type: 'income', category: 'Crop sales', amount: 100, note: '', date: new Date().toISOString(), ...over,
 });
+
+// The emulator can drop events written before its triggers are listening, so
+// send throwaway commands until one comes back before testing anything.
+async function warmUp() {
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const uid = newUser();
+    await send(uid, 'warmup', 'home.rebuild', {});
+    try {
+      await until('warm-up', async () => {
+        const d = await read(`users/${uid}/commands/warmup`);
+        return d && d.status !== 'pending';
+      }, 5000);
+      if (attempt > 1) console.log(`functions emulator answered on attempt ${attempt}`);
+      return;
+    } catch (_) { /* try again */ }
+  }
+  assert.fail('the functions emulator never answered');
+}
 
 describe('commands through the deployed trigger', () => {
   it('ledger.add is applied, written under the caller, and the command says so', async () => {

@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 import {
   LedgerLine,
@@ -38,9 +39,9 @@ async function once(
     if (seen.exists) return;
     await apply(tx);
     tx.set(marker, {
-      processedAt: admin.firestore.FieldValue.serverTimestamp(),
+      processedAt: FieldValue.serverTimestamp(),
       // Lets a TTL policy on `expireAt` clean these up after 30 days.
-      expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000),
+      expireAt: Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000),
     });
   });
 }
@@ -68,8 +69,8 @@ export const rollupSavingsTransactions = functions.firestore
 
     await once(context.eventId, async (tx) => {
       tx.update(db.doc(`savings_groups/${groupId}`), {
-        totalSaved: admin.firestore.FieldValue.increment(difference),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        totalSaved: FieldValue.increment(difference),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     });
     return null;
@@ -91,8 +92,8 @@ export const rollupGroupOrderQuantities = functions.firestore
 
     await once(context.eventId, async (tx) => {
       tx.update(db.doc(`group_orders/${orderId}`), {
-        currentQuantity: admin.firestore.FieldValue.increment(difference),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        currentQuantity: FieldValue.increment(difference),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     });
     return null;
@@ -166,7 +167,7 @@ type Handler = (
   payload: unknown,
 ) => Promise<Outcome>;
 
-const now = () => admin.firestore.FieldValue.serverTimestamp();
+const now = () => FieldValue.serverTimestamp();
 
 // ── Home summary: users/{uid}/home/current ────────────────────────────
 // Whole cents, kept exact by updating it inside the same transaction that
@@ -186,7 +187,7 @@ function bumpHome(
   delta: Pick<Tiles, 'cashInCents' | 'cashOutCents' | 'entries'>,
 ): void {
   if (!hasBaseline(home)) return;
-  const inc = admin.firestore.FieldValue.increment;
+  const inc = FieldValue.increment;
   tx.update(homeRef(uid), {
     'tiles.cashInCents': inc(delta.cashInCents),
     'tiles.cashOutCents': inc(delta.cashOutCents),
@@ -274,7 +275,7 @@ const handlers: Record<string, Handler> = {
       homeRef(uid),
       {
         tiles: { ...cash, ...debt },
-        version: admin.firestore.FieldValue.increment(1),
+        version: FieldValue.increment(1),
         rebuiltAt: now(),
         updatedAt: now(),
       },
@@ -389,7 +390,7 @@ export const processCommand = functions
         ? await handler(tx, uid, cmdId, cmd.payload)
         : rejected('UNKNOWN_TYPE', `Unknown command type: ${String(cmd.type)}`);
 
-      const expireAt = admin.firestore.Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000);
+      const expireAt = Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000);
       tx.set(marker, { processedAt: now(), expireAt, status: outcome.status });
       tx.update(snap.ref, {
         status: outcome.status,
@@ -422,7 +423,7 @@ async function refreshDebt(uid: string): Promise<void> {
     tx.update(homeRef(uid), {
       'tiles.debtCents': debt.debtCents,
       'tiles.activeLoans': debt.activeLoans,
-      version: admin.firestore.FieldValue.increment(1),
+      version: FieldValue.increment(1),
       updatedAt: now(),
     });
   });

@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.refreshWeatherNow = exports.refreshWeatherForecasts = exports.refreshDebtOnPayment = exports.refreshDebtOnLoanWrite = exports.processCommand = exports.notifyOnCommunityAlert = exports.rollupGroupOrderQuantities = exports.rollupSavingsTransactions = void 0;
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
+const firestore_1 = require("firebase-admin/firestore");
 const home_1 = require("./home");
 const commands_1 = require("./commands");
 admin.initializeApp();
@@ -21,9 +22,9 @@ async function once(eventId, apply) {
             return;
         await apply(tx);
         tx.set(marker, {
-            processedAt: admin.firestore.FieldValue.serverTimestamp(),
+            processedAt: firestore_1.FieldValue.serverTimestamp(),
             // Lets a TTL policy on `expireAt` clean these up after 30 days.
-            expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000),
+            expireAt: firestore_1.Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000),
         });
     });
 }
@@ -47,8 +48,8 @@ exports.rollupSavingsTransactions = functions.firestore
         return null;
     await once(context.eventId, async (tx) => {
         tx.update(db.doc(`savings_groups/${groupId}`), {
-            totalSaved: admin.firestore.FieldValue.increment(difference),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            totalSaved: firestore_1.FieldValue.increment(difference),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
     });
     return null;
@@ -68,8 +69,8 @@ exports.rollupGroupOrderQuantities = functions.firestore
         return null;
     await once(context.eventId, async (tx) => {
         tx.update(db.doc(`group_orders/${orderId}`), {
-            currentQuantity: admin.firestore.FieldValue.increment(difference),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            currentQuantity: firestore_1.FieldValue.increment(difference),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
     });
     return null;
@@ -117,7 +118,7 @@ const fromInvalid = (c) => rejected(c.code, c.message);
 /** Thrown to make Cloud Functions try again later (an infrastructure-style failure). */
 class RetryLater extends Error {
 }
-const now = () => admin.firestore.FieldValue.serverTimestamp();
+const now = () => firestore_1.FieldValue.serverTimestamp();
 // ── Home summary: users/{uid}/home/current ────────────────────────────
 // Whole cents, kept exact by updating it inside the same transaction that
 // applies each ledger command. It only exists once a `home.rebuild` has built
@@ -128,7 +129,7 @@ const hasBaseline = (home) => { var _a; return home.exists && !!((_a = home.data
 function bumpHome(tx, uid, home, delta) {
     if (!hasBaseline(home))
         return;
-    const inc = admin.firestore.FieldValue.increment;
+    const inc = firestore_1.FieldValue.increment;
     tx.update(homeRef(uid), {
         'tiles.cashInCents': inc(delta.cashInCents),
         'tiles.cashOutCents': inc(delta.cashOutCents),
@@ -208,7 +209,7 @@ const handlers = {
         const debt = (0, home_1.computeDebt)(loanLines(loans), paymentLines(payments));
         tx.set(homeRef(uid), {
             tiles: Object.assign(Object.assign({}, cash), debt),
-            version: admin.firestore.FieldValue.increment(1),
+            version: firestore_1.FieldValue.increment(1),
             rebuiltAt: now(),
             updatedAt: now(),
         }, { merge: true });
@@ -322,7 +323,7 @@ exports.processCommand = functions
         const outcome = handler
             ? await handler(tx, uid, cmdId, cmd.payload)
             : rejected('UNKNOWN_TYPE', `Unknown command type: ${String(cmd.type)}`);
-        const expireAt = admin.firestore.Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000);
+        const expireAt = firestore_1.Timestamp.fromMillis(Date.now() + 30 * 24 * 3600 * 1000);
         tx.set(marker, { processedAt: now(), expireAt, status: outcome.status });
         tx.update(snap.ref, Object.assign(Object.assign({ status: outcome.status }, (outcome.status === 'rejected'
             ? { reason: outcome.reason, message: outcome.message }
@@ -353,7 +354,7 @@ async function refreshDebt(uid) {
         tx.update(homeRef(uid), {
             'tiles.debtCents': debt.debtCents,
             'tiles.activeLoans': debt.activeLoans,
-            version: admin.firestore.FieldValue.increment(1),
+            version: firestore_1.FieldValue.increment(1),
             updatedAt: now(),
         });
     });

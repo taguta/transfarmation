@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 /**
  * Keeps the `weather_forecasts` collection filled with a 7-day forecast per
@@ -78,7 +79,7 @@ async function refreshRegion(region: string, lat: number, lon: number): Promise<
     batch.set(db.collection('weather_forecasts').doc(id), {
       region,
       // Midday Harare time, so the calendar day is unambiguous in any zone.
-      date: admin.firestore.Timestamp.fromDate(new Date(`${day}T12:00:00+02:00`)),
+      date: Timestamp.fromDate(new Date(`${day}T12:00:00+02:00`)),
       condition: conditionFromWmo(daily.weather_code[i]),
       tempHigh: Math.round(daily.temperature_2m_max[i]),
       tempLow: Math.round(daily.temperature_2m_min[i]),
@@ -87,7 +88,7 @@ async function refreshRegion(region: string, lat: number, lon: number): Promise<
       humidity: Math.round(daily.relative_humidity_2m_mean[i] ?? 0),
       windSpeed: `${Math.round(daily.wind_speed_10m_max[i])} km/h`,
       source: 'open-meteo',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   });
 
