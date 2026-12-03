@@ -85,11 +85,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: Image.asset(
-                      'assets/transfarmation_icon.png',
+                      'assets/transfarmation_mark.png',
                       width: 96,
                       height: 96,
                       fit: BoxFit.contain,
+                      excludeFromSemantics: true,
                     ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Center(
+                  child: Text(
+                    'Transfarmation',
+                    style: AppTextStyles.h3.copyWith(color: Palette.textPrimary),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),

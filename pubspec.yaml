@@ -54,4 +54,5 @@ flutter:
 
   assets:
     - assets/transfarmation_icon.png
+    - assets/transfarmation_mark.png
     - assets/transfarmation_icon_512.png
