@@ -21,7 +21,9 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _navigateAfterDelay() async {
-    await Future.delayed(const Duration(milliseconds: 3500));
+    // Long enough for the logo to fade in; every extra moment is a wait on top
+    // of the download.
+    await Future.delayed(const Duration(milliseconds: 1200));
     final seen = await AppPrefs.onboardingDone;
     if (mounted) {
       context.go(seen ? '/login' : '/onboarding');
