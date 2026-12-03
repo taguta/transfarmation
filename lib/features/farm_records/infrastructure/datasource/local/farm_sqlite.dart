@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import '../../../../farm/domain/farmer_readiness.dart';
 import '../../../domain/entities/farm.dart';
 import '../../../domain/field_boundary.dart';
 
@@ -18,6 +19,7 @@ class FarmLocalDataSource {
       'latitude': farm.latitude,
       'longitude': farm.longitude,
       'address': farm.address,
+      'landTenure': farm.landTenure.name,
       'isSynced': 0,
       'updatedAt': DateTime.now().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -94,6 +96,13 @@ class FarmLocalDataSource {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<void> setLandTenure(String farmId, LandTenure tenure) => db.update(
+        'farms',
+        {'landTenure': tenure.name, 'isSynced': 0, 'updatedAt': DateTime.now().toIso8601String()},
+        where: 'id = ?',
+        whereArgs: [farmId],
+      );
+
   Future<List<Farm>> getFarms(String farmerId) async {
     final farmRows = await db.query('farms', where: 'farmerId = ?', whereArgs: [farmerId]);
     final farms = <Farm>[];
@@ -162,6 +171,7 @@ class FarmLocalDataSource {
         latitude: (row['latitude'] as num?)?.toDouble(),
         longitude: (row['longitude'] as num?)?.toDouble(),
         address: row['address'] as String? ?? '',
+        landTenure: LandTenure.parse(row['landTenure'] as String?),
         fields: fields,
         livestockRecords: livestock,
       ));

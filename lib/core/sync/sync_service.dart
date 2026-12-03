@@ -352,15 +352,12 @@ class SyncService {
         final ref = firestore.collection('loans').doc(payload['id']);
         batch.set(ref, _owned(payload));
 
+      // The queued payload holds only some details, so the whole farm is read
+      // from the phone. For a field or animal, push the parent farm to embed it.
       case 'farm':
-        final fullFarm = await _buildFarmDocument(payload['id'] as String, payload);
-        final ref = firestore.collection('farms').doc(payload['id']);
-        batch.set(ref, _owned(fullFarm));
-
       case 'farm_field':
       case 'livestock':
-        // When a nested entity changes, push the whole parent farm to embed it.
-        final farmId = payload['farmId'] as String;
+        final farmId = (type == 'farm' ? payload['id'] : payload['farmId']) as String;
         final parentFarmList = await db.query('farms', where: 'id = ?', whereArgs: [farmId], limit: 1);
         if (parentFarmList.isEmpty) {
           throw ArgumentError('Farm $farmId is not on this phone');

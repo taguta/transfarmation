@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/i18n/app_strings.dart';
+import '../../../../core/utils/app_prefs.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../financing/presentation/providers/loan_providers.dart';
 import '../../domain/farmer_statement.dart';
 import '../providers/ledger_providers.dart';
@@ -14,11 +16,22 @@ final _money = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
 /// "What I owe and what I take home": built only from the farmer's own
 /// ledger and loans, so it works offline and needs no one else to participate.
-class StatementScreen extends ConsumerWidget {
+class StatementScreen extends ConsumerStatefulWidget {
   const StatementScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatementScreen> createState() => _StatementScreenState();
+}
+
+class _StatementScreenState extends ConsumerState<StatementScreen> {
+  @override
+  void initState() {
+    super.initState();
+    AppPrefs.recordStatementOpen(ref.read(activeFarmerIdProvider));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final entries = ref.watch(ledgerEntriesProvider);
     final loans = ref.watch(loanProvider);
 

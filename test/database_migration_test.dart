@@ -32,6 +32,7 @@ const _addedColumns = <String, List<String>>{
   'weather_alerts': ['type', 'timestamp', 'isSynced'],
   'commodity_prices': ['asOf', 'source', 'basis'],
   'farm_fields': ['plantedDate', 'boundaryJson'],
+  'farms': ['landTenure'],
 };
 
 /// Tables that did not exist at v7 (feasibility and ledger in v8, loan payments in v15).

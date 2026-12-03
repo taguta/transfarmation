@@ -8,7 +8,20 @@ enum LandTenure {
   resettlementPermit, // offer letter or permit on resettled land
   lease,
   titleDeed,
-  other,
+  other;
+
+  /// The stored name; anything unrecognised counts as not stated.
+  static LandTenure parse(String? name) =>
+      LandTenure.values.firstWhere((t) => t.name == name, orElse: () => unknown);
+
+  String get label => switch (this) {
+        unknown => 'Not stated',
+        customary => 'Communal (customary) land',
+        resettlementPermit => 'Resettlement offer letter or permit',
+        lease => 'Lease',
+        titleDeed => 'Title deed',
+        other => 'Other',
+      };
 }
 
 /// One line of the readiness checklist.

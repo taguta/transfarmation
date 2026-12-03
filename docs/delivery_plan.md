@@ -41,8 +41,8 @@ What is missing is mostly **access, trust and proof**: no USSD/SMS, no Shona or 
 
 | # | Item | ID | Type | Size | Depends on |
 |---|---|---|---|---|---|
-| 2.1 | Tenure field and optional document on the farm record: SQLite schema bump, sync payload, Firestore rule, migration test | G2 | Code | M | 0.1 |
-| 2.2 | Readiness screen on the farmer home, reading real records | G1 | Code | M | 2.1 |
+| 2.1 | Tenure field and optional document on the farm record: SQLite schema bump, sync payload, Firestore rule, migration test (Done except the document upload) | G2 | Code | M | 0.1 |
+| 2.2 | Readiness screen on the farmer home, reading real records (Done) | G1 | Code | M | 2.1 |
 | 2.3 | Ask the first pilot lender whether they want the checklist and which thresholds are acceptable | G1 | Non-code | S | A lender conversation |
 | 2.4 | Show readiness in the Credit Desk, only for farmers who have shared it | G1, I4 | Code | M | 2.2, 3.1 |
 | 2.5 | Record the onboarding channel and referrer per farmer | G9 | Code | S | |

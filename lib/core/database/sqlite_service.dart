@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 
 class SqliteService {
   /// Current schema version. Bump this together with a new `_migrateToVn`.
-  static const schemaVersion = 21;
+  static const schemaVersion = 22;
 
   static Future<Database> init() async =>
       openAt(join(await getDatabasesPath(), 'agrolink.db'));
@@ -35,6 +35,7 @@ class SqliteService {
         await _migrateToV19(db);
         await _migrateToV20(db);
         await _migrateToV21(db);
+        await _migrateToV22(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -96,6 +97,9 @@ class SqliteService {
         }
         if (oldVersion < 21) {
           await _migrateToV21(db);
+        }
+        if (oldVersion < 22) {
+          await _migrateToV22(db);
         }
       },
     );
@@ -555,6 +559,16 @@ class SqliteService {
       if (!cols.contains(c.split(' ').first)) {
         await db.execute('ALTER TABLE weather_alerts ADD COLUMN $c');
       }
+    }
+  }
+
+  /// How the farmer says they hold the land.
+  static Future<void> _migrateToV22(Database db) async {
+    final cols = (await db.rawQuery('PRAGMA table_info(farms)'))
+        .map((r) => r['name'] as String)
+        .toSet();
+    if (!cols.contains('landTenure')) {
+      await db.execute('ALTER TABLE farms ADD COLUMN landTenure TEXT');
     }
   }
 

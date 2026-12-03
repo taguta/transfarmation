@@ -29,6 +29,45 @@ class AppPrefs {
     } catch (_) {}
   }
 
+  /// Whether this account has been seen to consent. Kept per account so the
+  /// checklist works offline.
+  static Future<bool> consentSeen(String uid) async {
+    try {
+      return (await _box()).get('consent_$uid', defaultValue: false) as bool;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setConsentSeen(String uid) async {
+    try {
+      await (await _box()).put('consent_$uid', true);
+    } catch (_) {}
+  }
+
+  /// When this account opened its statement (newest last, at most 20).
+  static Future<List<DateTime>> statementOpens(String uid) async {
+    try {
+      final raw = (await _box()).get('statementOpens_$uid');
+      if (raw is! List) return const [];
+      return raw.map((v) => DateTime.tryParse('$v')).whereType<DateTime>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Notes a visit to the statement. Visits within an hour count once.
+  static Future<void> recordStatementOpen(String uid, {DateTime? now}) async {
+    try {
+      final at = now ?? DateTime.now();
+      final opens = [...await statementOpens(uid)];
+      if (opens.isNotEmpty && at.difference(opens.last).inMinutes.abs() < 60) return;
+      opens.add(at);
+      final keep = opens.length > 20 ? opens.sublist(opens.length - 20) : opens;
+      await (await _box()).put('statementOpens_$uid', [for (final d in keep) d.toIso8601String()]);
+    } catch (_) {}
+  }
+
   /// Desktop three-column shell: width share of the middle column.
   static Future<double?> get panelRatio async {
     try {

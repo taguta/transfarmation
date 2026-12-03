@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import '../../../farm/domain/farmer_readiness.dart';
 import '../../domain/entities/farm.dart';
 import '../../domain/repositories/farm_repository.dart';
 import '../datasource/local/farm_sqlite.dart';
@@ -29,6 +30,13 @@ class FarmRepositoryImpl implements FarmRepository {
 
   @override
   Future<void> deleteFarm(String farmId) => local.deleteFarm(farmId);
+
+  @override
+  Future<void> setLandTenure(String farmId, LandTenure tenure) async {
+    await local.setLandTenure(farmId, tenure);
+    // The push reads the whole farm from the phone, so the id is enough.
+    await SyncOutbox.add(db, id: farmId, type: 'farm', payload: {'id': farmId});
+  }
 
   @override
   Future<void> saveField(String farmId, FarmField field) async {

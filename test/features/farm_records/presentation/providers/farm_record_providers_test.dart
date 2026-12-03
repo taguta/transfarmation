@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:transfarmation/features/farm_records/presentation/providers/farm_record_providers.dart';
 import 'package:transfarmation/features/farm_records/domain/entities/farm.dart';
 import 'package:transfarmation/core/providers/data_providers.dart';
+import 'package:transfarmation/features/farm/domain/farmer_readiness.dart';
 import 'package:transfarmation/features/farm_records/infrastructure/repositories/farm_repository_impl.dart';
 
 class FakeFarmRepository implements FarmRepositoryImpl {
+  @override
+  Future<void> setLandTenure(String farmId, LandTenure tenure) async {}
+
   final List<Farm> farms = [
     Farm(
       id: 'farm-001',

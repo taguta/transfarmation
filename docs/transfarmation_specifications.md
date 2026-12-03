@@ -90,8 +90,8 @@ Source and reasoning in `khula_learnings.md`. The Khula! figures describe a smal
 
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
-| G1 | **Readiness checklist** shown to the farmer and, with consent, beside a loan application in the Credit Desk: consent recorded, farm recorded, land tenure stated, ledger used over several weeks, statement checked, plan built. It is a checklist, never a credit score | P1 | Partial (rules and tests in `FarmerReadiness`, `lib/features/farm/domain/farmer_readiness.dart`; **no screen, storage or Credit Desk view yet**; thresholds are placeholders) |
-| G2 | **Land tenure** type and an optional supporting document on the farm record, shared only through a data share | P1 | Partial (`LandTenure` enum exists; **no field on the farm, no schema change, no upload**) |
+| G1 | **Readiness checklist** shown to the farmer and, with consent, beside a loan application in the Credit Desk: consent recorded, farm recorded, land tenure stated, ledger used over several weeks, statement checked, plan built. It is a checklist, never a credit score | P1 | Partial (checklist screen at `/readiness` reads the phone's records; **no Credit Desk view**; thresholds are placeholders) |
+| G2 | **Land tenure** type and an optional supporting document on the farm record, shared only through a data share | P1 | Partial (tenure saved on the farm, synced and editable; **no supporting document upload and no sharing with a lender**) |
 | G3 | **Field visit form** for agents and extension officers: checklist, photos, GPS and notes, fully offline, consent recorded. Extends A2 | P1 | Not built |
 | G4 | **Compliance and certification tracker.** Tobacco: TIMB registration, levy and curing-fuel records. Tomatoes: a GAP-style checklist. Fed by the ledger and crop log | P2 | Not built |
 | G5 | **One application, several lenders:** a farmer sends the same loan application to more than one verified lender, each showing its minimum criteria first | P1 | Not built |

@@ -120,6 +120,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     // A lender or expert is only a claim until an admin verifies them, so the
     // device starts in the Farmer workspace; they apply from the desk below.
     await AppPrefs.setRole(workspaces[role]?.needsVerification == true ? 'Farmer' : role);
+    await AppPrefs.setConsentSeen(uid);
     await store.sendCommand('user_profile', {
         'id': uid,
         'userId': uid,

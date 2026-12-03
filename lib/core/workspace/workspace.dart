@@ -66,6 +66,7 @@ const workspaces = <String, Workspace>{
       WorkspaceAction('Group\nBuying', Icons.shopping_cart_rounded, '/group-buying'),
       WorkspaceAction('Labour', Icons.engineering_rounded, '/labor-management'),
       WorkspaceAction('Transport', Icons.local_shipping_rounded, '/transport'),
+      WorkspaceAction('Loan\nReadiness', Icons.checklist_rounded, '/readiness'),
       WorkspaceAction('Traceability', Icons.qr_code_2_rounded, '/traceability'),
       WorkspaceAction('Knowledge\nBase', Icons.menu_book_outlined, '/knowledge'),
     ],

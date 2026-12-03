@@ -138,11 +138,13 @@ class FirestoreListener {
       'farmerId': d['farmerId'] as String? ?? '',
       'totalHectares': (d['totalHectares'] as num?)?.toDouble(),
       'region': d['region'] as String?,
-      'soilType': d['soilType'] as String?,
-      'waterSource': d['waterSource'] as String?,
-      'latitude': (d['latitude'] as num?)?.toDouble(),
-      'longitude': (d['longitude'] as num?)?.toDouble(),
-      'address': d['address'] as String?,
+      // Farms uploaded by older versions lack these; leave the phone's copy.
+      if (d.containsKey('soilType')) 'soilType': d['soilType'] as String?,
+      if (d.containsKey('waterSource')) 'waterSource': d['waterSource'] as String?,
+      if (d.containsKey('latitude')) 'latitude': (d['latitude'] as num?)?.toDouble(),
+      if (d.containsKey('longitude')) 'longitude': (d['longitude'] as num?)?.toDouble(),
+      if (d.containsKey('address')) 'address': d['address'] as String?,
+      if (d.containsKey('landTenure')) 'landTenure': d['landTenure'] as String?,
       'updatedAt': _time(d['updatedAt']),
       });
       await _restoreFields(id, d['crops']);

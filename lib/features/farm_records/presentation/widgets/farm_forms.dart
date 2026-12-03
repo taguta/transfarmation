@@ -6,6 +6,7 @@ import '../../../../core/geo/device_location.dart';
 import '../../../../core/geo/zimbabwe_provinces.dart';
 import '../../../../core/providers/data_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../farm/domain/farmer_readiness.dart';
 import '../../domain/entities/farm.dart';
 import '../providers/farm_record_providers.dart';
 
@@ -34,6 +35,7 @@ Future<void> showAddFarmDialog(BuildContext context, WidgetRef ref) async {
   final soil = TextEditingController();
   var region = 'II';
   var water = 'rainfed';
+  var tenure = LandTenure.unknown;
   double? latitude;
   double? longitude;
   var locating = false;
@@ -76,6 +78,16 @@ Future<void> showAddFarmDialog(BuildContext context, WidgetRef ref) async {
                       DropdownMenuItem(value: w, child: Text(w.replaceAll('_', ' '))),
                   ],
                   onChanged: (v) => setState(() => water = v ?? water),
+                ),
+                DropdownButtonFormField<LandTenure>(
+                  initialValue: tenure,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'How you hold the land'),
+                  items: [
+                    for (final t in LandTenure.values)
+                      DropdownMenuItem(value: t, child: Text(t.label, overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setState(() => tenure = v ?? tenure),
                 ),
                 TextFormField(
                   controller: soil,
@@ -151,6 +163,7 @@ Future<void> showAddFarmDialog(BuildContext context, WidgetRef ref) async {
     region: region,
     soilType: soil.text.trim(),
     waterSource: water,
+    landTenure: tenure,
     address: address.text.trim(),
     latitude: latitude,
     longitude: longitude,

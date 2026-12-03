@@ -1,3 +1,4 @@
+import '../../../farm/domain/farmer_readiness.dart';
 import '../field_boundary.dart';
 
 /// A farm profile with GPS boundary and records.
@@ -12,6 +13,9 @@ class Farm {
   final double? latitude;
   final double? longitude;
   final String address;
+
+  /// The farmer's own statement of how they hold the land.
+  final LandTenure landTenure;
   final List<FarmField> fields;
   final List<LivestockRecord> livestockRecords;
 
@@ -26,6 +30,7 @@ class Farm {
     this.latitude,
     this.longitude,
     required this.address,
+    this.landTenure = LandTenure.unknown,
     this.fields = const [],
     this.livestockRecords = const [],
   });

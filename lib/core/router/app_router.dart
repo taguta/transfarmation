@@ -18,6 +18,7 @@ import '../../features/ledger/presentation/screens/ledger_screen.dart';
 import '../../features/ledger/presentation/screens/sale_screen.dart';
 import '../../features/ledger/presentation/screens/statement_screen.dart';
 import '../../features/expert/presentation/screens/expert_list_screen.dart';
+import '../../features/farm/presentation/screens/readiness_screen.dart';
 import '../../features/farm_records/presentation/screens/farm_record_screen.dart';
 import '../../features/financing/presentation/screens/apply_loan_screen.dart';
 import '../../features/financing/presentation/screens/loan_offers_screen.dart';
@@ -262,6 +263,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/admin/experts',
             builder: (context, state) => const AdminExpertsScreen(),
+          ),
+          GoRoute(
+            path: '/readiness',
+            builder: (context, state) => const ReadinessScreen(),
           ),
           GoRoute(
             path: '/transport',
