@@ -179,19 +179,30 @@ service cloud.firestore {
     }
 
     // Haulage load board. Anyone signed in can read it. A person posts a load
-    // as themselves (always open); they may cancel or complete their own load.
-    // Any other signed-in person may take an open load, naming themselves as
-    // the transporter and changing nothing else.
+    // as themselves (always open); they may cancel it while it is open, or mark
+    // it completed once someone has taken it. Any other signed-in person may
+    // take an open load, naming themselves as the transporter and changing
+    // nothing else.
+    function shortText(value) {
+      return value is string && value.size() > 0 && value.size() <= 200;
+    }
+
     match /transport_jobs/{id} {
       allow read: if signedIn();
       allow create: if createsOwned('requesterId') &&
         request.resource.data.status == 'open' &&
         request.resource.data.keys().hasOnly(
           ['requesterId', 'requesterName', 'cargo', 'quantity', 'origin',
-           'destination', 'pickupDate', 'status', 'createdAt']);
+           'destination', 'pickupDate', 'status', 'createdAt']) &&
+        shortText(request.resource.data.requesterName) &&
+        shortText(request.resource.data.cargo) &&
+        shortText(request.resource.data.quantity) &&
+        shortText(request.resource.data.origin) &&
+        shortText(request.resource.data.destination);
       allow update: if
         (ownsExisting('requesterId') && keepsOwner('requesterId') &&
-          request.resource.data.status in ['cancelled', 'completed'] &&
+          ((resource.data.status == 'open' && request.resource.data.status == 'cancelled') ||
+           (resource.data.status == 'accepted' && request.resource.data.status == 'completed')) &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'updatedAt']))
         ||
@@ -199,6 +210,7 @@ service cloud.firestore {
           resource.data.requesterId != request.auth.uid &&
           request.resource.data.status == 'accepted' &&
           request.resource.data.transporterId == request.auth.uid &&
+          shortText(request.resource.data.transporterName) &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'transporterId', 'transporterName', 'acceptedAt']));
       allow delete: if false;

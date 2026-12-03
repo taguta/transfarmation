@@ -398,3 +398,98 @@ describe('marketplace offers', () => {
     await assertFails(deleteDoc(doc(as('bob'), 'marketplace_offers/o1')));
   });
 });
+
+describe('transport load board', () => {
+  const job = (over = {}) => ({
+    requesterId: 'farai', requesterName: 'Farai', cargo: 'Maize', quantity: '40 bags',
+    origin: 'Mutoko', destination: 'Harare', pickupDate: '2026-12-10T00:00:00.000', status: 'open',
+    createdAt: '2026-12-03T08:00:00.000', ...over,
+  });
+  const ref = (uid) => doc(as(uid), 'transport_jobs/j1');
+  const existing = (over = {}) => seed((db) => setDoc(doc(db, 'transport_jobs/j1'), job(over)));
+  const taken = { status: 'accepted', transporterId: 'tino', transporterName: 'Tino', acceptedAt: 'x' };
+
+  it('a person posts an open load as themselves', async () => {
+    await assertSucceeds(setDoc(ref('farai'), job()));
+  });
+
+  it('refuses a load in another name, signed out, already taken, or with extra fields', async () => {
+    await assertFails(setDoc(ref('mallory'), job()));
+    await assertFails(setDoc(doc(anonymous(), 'transport_jobs/j1'), job()));
+    await assertFails(setDoc(ref('farai'), job({ status: 'accepted' })));
+    await assertFails(setDoc(ref('farai'), job({ transporterId: 'tino' })));
+  });
+
+  it('refuses empty, oversized or non-text details', async () => {
+    for (const bad of [{ cargo: '' }, { origin: 'x'.repeat(201) }, { quantity: 40 }]) {
+      await assertFails(setDoc(ref('farai'), job(bad)));
+    }
+  });
+
+  it('signed-in people can read the board; the public cannot', async () => {
+    await existing();
+    await assertSucceeds(getDocs(query(collection(as('tino'), 'transport_jobs'), where('status', '==', 'open'))));
+    await assertFails(getDoc(doc(anonymous(), 'transport_jobs/j1')));
+  });
+
+  it('another person can take an open load, naming only themselves', async () => {
+    await existing();
+    await assertFails(updateDoc(ref('tino'), { ...taken, transporterId: 'mallory' }));
+    await assertFails(updateDoc(ref('tino'), { ...taken, destination: 'Elsewhere' }));
+    await assertSucceeds(updateDoc(ref('tino'), taken));
+  });
+
+  it('nobody can take their own load, or one already taken', async () => {
+    await existing();
+    await assertFails(updateDoc(ref('farai'), { ...taken, transporterId: 'farai' }));
+    await existing(taken);
+    await assertFails(updateDoc(ref('mallory'), { ...taken, transporterId: 'mallory' }));
+  });
+
+  it('the requester cancels an open load and completes a taken one', async () => {
+    await existing();
+    await assertSucceeds(updateDoc(ref('farai'), { status: 'cancelled', updatedAt: 'x' }));
+    await existing(taken);
+    await assertSucceeds(updateDoc(ref('farai'), { status: 'completed', updatedAt: 'x' }));
+  });
+
+  it('refuses completing an untaken load, cancelling a taken one, or reviving a closed one', async () => {
+    await existing();
+    await assertFails(updateDoc(ref('farai'), { status: 'completed' }));
+    await existing(taken);
+    await assertFails(updateDoc(ref('farai'), { status: 'cancelled' }));
+    await existing({ status: 'cancelled' });
+    await assertFails(updateDoc(ref('farai'), { status: 'completed' }));
+    await assertFails(updateDoc(ref('farai'), { status: 'open' }));
+  });
+
+  it('strangers cannot close a load, and nobody deletes one', async () => {
+    await existing();
+    await assertFails(updateDoc(ref('mallory'), { status: 'cancelled' }));
+    await assertFails(deleteDoc(ref('farai')));
+  });
+});
+
+describe('government statistics', () => {
+  const verified = (uid, profession) => seed((db) => setDoc(doc(db, `verified_experts/${uid}`), { profession }));
+  const stats = () => seed((db) => setDoc(doc(db, 'regional_stats/s1'), { title: 'x', value: 1 }));
+
+  it('only verified government staff read regional statistics', async () => {
+    await stats();
+    await verified('gov', 'Government');
+    await verified('agro', 'Agronomist');
+    await assertSucceeds(getDoc(doc(as('gov'), 'regional_stats/s1')));
+    await assertFails(getDoc(doc(as('agro'), 'regional_stats/s1')));
+    await assertFails(getDoc(doc(as('farai'), 'regional_stats/s1')));
+    await assertFails(getDoc(doc(anonymous(), 'regional_stats/s1')));
+  });
+
+  it('no client can write statistics, not even government staff', async () => {
+    await verified('gov', 'Government');
+    await assertFails(setDoc(doc(as('gov'), 'regional_stats/s2'), { value: 9 }));
+  });
+
+  it('nobody can verify themselves as government', async () => {
+    await assertFails(setDoc(doc(as('farai'), 'verified_experts/farai'), { profession: 'Government' }));
+  });
+});
